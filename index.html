@@ -279,7 +279,15 @@ const act=()=>S.jobs.filter(p=>p&&!p.del);
 const isF=p=>p.kind==="foto";
 const got=p=>{const pr=+p.price||0;return p.paid?pr:Math.min(pr,Math.max(0,+p.pago||0))};
 const pdate=p=>p.paidOn||p.pub||p.shoot||"";
-const who=p=>p.client||p.artist||p.payer||"";
+/* Artistas: «A ft. B», «A x B», «A, B», «A & B» son varios artistas (igual que en Huertas Films) */
+const SPL=/\s+(?:ft\.?|feat\.?|featuring|x)\s+|\s*[,&+]\s*/i;
+const slug=a=>String(a||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const names=p=>{const o=[],seen={};String(p.artist||"").split(SPL).forEach(n=>{n=n.trim();const k=slug(n);if(k&&!seen[k]){seen[k]=1;o.push(n)}});return o.length?o:(p.artist?[String(p.artist)]:[])};
+const who=p=>p.client||p.payer||names(p)[0]||"";
+function sharesOf(p){const o=[];String(p.shares||"").split("\n").forEach(l=>{const m=l.match(/^\s*(.+?)\s*[|:;]\s*([\d.,]+)\s*€?\s*$/);if(m){let t=m[2];t=t.includes(",")?t.replace(/\./g,"").replace(",","."):t;const v=parseFloat(t);if(v>0)o.push({n:m[1].trim(),v})}});return o}
+/* Quién paga cada trabajo y cuánto: cliente, o quien paga, o el reparto entre artistas, o el primer artista */
+function payers(p,amt){if(p.client)return[{n:p.client,v:amt}];if(p.payer)return[{n:p.payer,v:amt}];const sh=sharesOf(p),t=sh.reduce((s,x)=>s+x.v,0);if(sh.length&&t>0)return sh.map(x=>({n:x.n,v:amt*x.v/t}));const n=names(p)[0];return n?[{n,v:amt}]:[{n:"Sin nombre",v:amt}]}
+const artLinks=p=>{const L=names(p);return L.length?L.map(n=>pLink(n)).join(' <span class="mu">ft.</span> '):pLink(who(p))};
 const cover=p=>p.cover||(yid(p.yt)?`https://i.ytimg.com/vi/${yid(p.yt)}/hqdefault.jpg`:"");
 const STG={rodaje:"Por grabar",edicion:"En edición",revision:"En revisión"};
 const stage=p=>p.rec?"Entregado":(isF(p)&&(p.stage||"rodaje")==="rodaje"?"Falta la sesión":STG[p.stage||"rodaje"]||"En marcha");
@@ -579,19 +587,19 @@ function vProyectos(a){
 }
 const pjAll=()=>act().filter(p=>p.rec).sort((x,y)=>jdate(y).localeCompare(jdate(x)));
 function pjFilter(all){const q=nrm(pjQ).trim();return all.filter(p=>(pjK==="todos"||(pjK==="foto")===isF(p))&&(!pjY||jdate(p).startsWith(pjY))&&(!q||q.split(/\s+/).every(w=>nrm([p.title,p.artist,p.client,p.payer,p.place,p.desc].join(" ")).includes(w))))}
-function pjGrid(L){return L.length?`<div class="pjs stag" style="margin-top:10px">${L.map(p=>{const c=cover(p),v=S.yt[yid(p.yt)];const h="#proyectos/"+encodeURIComponent(p.id);return`<div class="pj"><a href="${h}" class="cv" style="display:block;background-image:${c?`url('${esc(c)}')`:grad(p.title)}" aria-label="${esc(p.title)}"><i>${isF(p)?"Foto":"Vídeo"}</i>${v&&v.v?`<u>${kfmt(v.v)} ▶</u>`:""}</a><a href="${h}"><b>${esc(p.title)}</b></a><span>${pLink(p.artist||who(p))}${jdate(p)?" · "+fmt(jdate(p)):""}</span></div>`}).join("")}</div>`:`<div class="card empty" style="margin-top:10px">No hay proyectos con estos filtros.</div>`}
+function pjGrid(L){return L.length?`<div class="pjs stag" style="margin-top:10px">${L.map(p=>{const c=cover(p),v=S.yt[yid(p.yt)];const h="#proyectos/"+encodeURIComponent(p.id);return`<div class="pj"><a href="${h}" class="cv" style="display:block;background-image:${c?`url('${esc(c)}')`:grad(p.title)}" aria-label="${esc(p.title)}"><i>${isF(p)?"Foto":"Vídeo"}</i>${v&&v.v?`<u>${kfmt(v.v)} ▶</u>`:""}</a><a href="${h}"><b>${esc(p.title)}</b></a><span>${artLinks(p)}${jdate(p)?" · "+fmt(jdate(p)):""}</span></div>`}).join("")}</div>`:`<div class="card empty" style="margin-top:10px">No hay proyectos con estos filtros.</div>`}
 function vProyecto(id){
  const p=act().find(x=>x.id===decodeURIComponent(id));
  if(!p)return`${backLink("#proyectos")}<div class="card empty">No encuentro este proyecto. Puede que se haya borrado en Huertas Films.</div>`;
  const c=cover(p),y=yid(p.yt),v=S.yt[y],ig=(S.os.ig||{})[p.id],pr=+p.price||0,g=got(p);
  const xs=exp().filter(x=>x.job===p.id),xg=xs.reduce((t,x)=>t+(+x.amount||0),0);
  const idea=S.ideas.find(i=>i.jobId===p.id),rf=idea?refsOf(idea.id):[];
- const rows=[["Estado",stage(p)],[isF(p)?"Cliente":"Artista",pLink(p.artist)],["Cliente",!isF(p)&&p.client&&p.client!==p.artist?pLink(p.client):""],["Quién paga",p.payer&&p.payer!==p.artist&&p.payer!==p.client?pLink(p.payer):""],["Publicado",fmt(p.pub)],[isF(p)?"Sesión":"Rodaje",fmt(p.shoot)+(p.time?", "+esc(p.time):"")],["Localización",esc(p.place)],["Colaboradores",esc(p.col)],
+ const rows=[["Estado",stage(p)],[isF(p)?"Cliente":names(p).length>1?"Artistas":"Artista",artLinks(p)],["Cliente",!isF(p)&&p.client&&!has(p,p.client,1)?pLink(p.client):""],["Quién paga",p.payer&&p.payer!==p.client&&!has(p,p.payer,1)?pLink(p.payer):""],["Publicado",fmt(p.pub)],[isF(p)?"Sesión":"Rodaje",fmt(p.shoot)+(p.time?", "+esc(p.time):"")],["Localización",esc(p.place)],["Colaboradores",esc(p.col)],
   ["Importe",pr?eur(pr):""],["Cobrado",pr?(p.paid?"Todo"+(p.paidOn?" · "+fmt(p.paidOn):""):g?eur(g)+" · faltan "+eur(pr-g):"Pendiente"):""],["Gastos",xg?eur(xg):""],["Beneficio",pr&&xg?eur(pr-xg):""]].filter(r=>String(r[1]).trim());
  return`${backLink("#proyectos")}
  <div class="grid g2">
   <div>${c||y?`<${p.yt?`a href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer"`:"div"} class="hero${isF(p)?" f":""}" style="background-image:url('${esc(c)}')">${y?`<span class="pl">${I("play",26)}</span>`:""}</${p.yt?"a":"div"}>`:`<div class="hero" style="background:${grad(p.title)}"></div>`}
-   <div class="k" style="margin-top:16px">${isF(p)?"Fotografía":"Vídeo"}${jdate(p)?" · "+fmt(jdate(p)):""}</div><h1 style="font-size:30px;font-weight:800;margin-top:4px">${esc(p.title)}</h1><p class="mu" style="margin:4px 0 0">${pLink(p.artist||who(p))}</p>
+   <div class="k" style="margin-top:16px">${isF(p)?"Fotografía":"Vídeo"}${jdate(p)?" · "+fmt(jdate(p)):""}</div><h1 style="font-size:30px;font-weight:800;margin-top:4px">${esc(p.title)}</h1><p class="mu" style="margin:4px 0 0">${artLinks(p)}</p>
    ${p.desc?`<p style="white-space:pre-line;margin:14px 0 0">${esc(p.desc)}</p>`:""}
    <div class="chips" style="margin-top:14px;flex-wrap:wrap">${p.yt?`<a class="chip" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer">${I("ext",14)}${isF(p)?"Abrir galería":y?"Ver en YouTube":"Abrir enlace"}</a>`:""}<a class="chip" href="${jobUrl(p)}" target="_blank" rel="noopener">${I("ext",14)}Abrir en Huertas Films</a></div>
   </div>
@@ -603,11 +611,11 @@ function vProyecto(id){
   </div>
  </div>`;
 }
-const has=(p,n)=>{const k=nrm(n).trim();return[p.artist,p.client,p.payer].some(x=>x&&nrm(x).trim()===k)};
+const has=(p,n,onlyArt)=>{const k=slug(n);return names(p).concat(onlyArt?[]:[p.client,p.payer]).some(x=>x&&slug(x)===k)};
 function vPersona(n){
  const L=act().filter(p=>has(p,n)).sort((x,y)=>jdate(y).localeCompare(jdate(x))),R=L.filter(p=>p.rec),P=L.filter(p=>!p.rec);
  const nv=R.filter(p=>!isF(p)).length,nf=R.length-nv,first=L.map(jdate).filter(Boolean).sort()[0];
- const mine=L.filter(p=>nrm(who(p)).trim()===nrm(n).trim()),cob=mine.reduce((s,p)=>s+got(p),0),pend=L.filter(p=>p.rec&&+p.price>0&&!p.paid&&(nrm(who(p))===nrm(n))).reduce((s,p)=>s+(+p.price-got(p)),0);
+ const part=(p,a)=>payers(p,a).filter(x=>slug(x.n)===slug(n)).reduce((s,x)=>s+x.v,0),cob=L.reduce((s,p)=>s+part(p,got(p)),0),pend=L.filter(p=>p.rec&&+p.price>0&&!p.paid).reduce((s,p)=>s+part(p,+p.price-got(p)),0);
  const views=R.reduce((s,p)=>s+((S.yt[yid(p.yt)]||{}).v||0),0),pre=PAL[hash(n)%PAL.length];
  const ideas=S.ideas.filter(i=>nrm(i.title+" "+(i.notes||"")).includes(nrm(n))&&i.status!=="hecha");
  return`${backLink("#proyectos")}
@@ -618,16 +626,20 @@ function vPersona(n){
  ${ideas.length?`<div class="sec"><h2>Ideas para ${esc(n)}</h2></div><div class="card" style="padding:6px 16px">${ideas.map(i=>`<a class="li" href="#ideas/${esc(i.id)}"><div style="flex:1"><div class="t">${esc(i.title)}</div><div class="m">${esc(ist(i.status)[1])}</div></div><span class="mu">${I("chev",16)}</span></a>`).join("")}</div>`:""}`;
 }
 function vClientes(){
- const Y=finY,m={};act().filter(p=>pdate(p).startsWith(String(Y))&&got(p)>0).forEach(p=>{const k=who(p)||"Sin nombre";(m[k]=m[k]||{n:k,v:0,c:0}).v+=got(p);m[k].c++});
- const L=Object.values(m).sort((a,b)=>b.v-a.v),tot=L.reduce((s,x)=>s+x.v,0);
- return`<div class="row" style="margin-bottom:10px"><b>Ingresos por cliente · ${Y}</b><span class="sp"></span><span class="mu sm">${eur(tot)}</span></div><div class="card" style="padding:6px 16px">${L.length?L.map(x=>{const c=PAL[hash(x.n)%PAL.length];return`<a class="cl-row" href="#proyectos/${encodeURIComponent("@"+x.n)}"><span class="av" style="background:linear-gradient(150deg,${c[0]},${c[1]})">${esc(x.n[0].toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(x.n)}</b><div class="mu sm">${x.c} trabajo${x.c>1?"s":""} cobrado${x.c>1?"s":""}</div></div><div style="text-align:right"><b>${eur(x.v)}</b><div class="mu sm">${Math.round(x.v/(tot||1)*100)}%</div></div><span class="mu">${I("chev",16)}</span></a>`}).join(""):`<div class="empty">Sin cobros este año.</div>`}</div>`;
+ const m={},add=(n,o)=>{if(!n||!String(n).trim())return;const k=slug(n);if(!k)return;const x=m[k]=m[k]||{n:String(n).trim(),v:0,o:0,c:0,ids:{}};return x};
+ act().forEach(p=>{const ps=new Set();names(p).concat([p.client,p.payer]).forEach(n=>{const x=add(n);if(x&&!x.ids[p.id]){x.ids[p.id]=1;x.c++}});
+  payers(p,got(p)).forEach(y=>{const x=add(y.n);if(x)x.v+=y.v});
+  if(p.rec&&+p.price>0&&!p.paid)payers(p,+p.price-got(p)).forEach(y=>{const x=add(y.n);if(x)x.o+=y.v})});
+ delete m["sin-nombre"];
+ const L=Object.values(m).sort((a,b)=>b.v-a.v||b.c-a.c||a.n.localeCompare(b.n)),tot=L.reduce((s,x)=>s+x.v,0),np=L.filter(x=>!x.v).length;
+ return`<div class="row" style="margin-bottom:10px"><b>${L.length} artistas y clientes</b><span class="sp"></span><span class="mu sm">${eur(tot)} en total${np?" · "+np+" sin cobros":""}</span></div><div class="card" style="padding:6px 16px">${L.length?L.map(x=>{const c=PAL[hash(x.n)%PAL.length];return`<a class="cl-row" href="#proyectos/${encodeURIComponent("@"+x.n)}"><span class="av" style="background:linear-gradient(150deg,${c[0]},${c[1]})">${esc(x.n[0].toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(x.n)}</b><div class="mu sm">${x.c} trabajo${x.c>1?"s":""}${x.o?` · <span style="color:#c2410c">debe ${eur(x.o)}</span>`:""}</div></div><div style="text-align:right">${x.v?`<b>${eur(x.v)}</b><div class="mu sm">${Math.round(x.v/(tot||1)*100)}%</div>`:`<span class="chip">Sin cobros</span>`}</div><span class="mu">${I("chev",16)}</span></a>`}).join(""):`<div class="empty">Aún no hay trabajos.</div>`}</div>`;
 }
 function monthModal(Y,m){
  const k=Y+"-"+pad(m+1),ps=act().filter(p=>pdate(p).startsWith(k)&&got(p)>0).sort((a,b)=>pdate(a).localeCompare(pdate(b)));
  const xs=exp().filter(x=>String(x.date||"").startsWith(k)),inc=ps.reduce((s,p)=>s+got(p),0),gs=xs.reduce((s,x)=>s+(+x.amount||0),0);
  $("#sheet").innerHTML=`<div class="row" style="margin-bottom:4px"><h2 style="font-size:24px">${MES[m][0].toUpperCase()+MES[m].slice(1)} <em class="s">${Y}</em></h2><span class="sp"></span><button class="btn s" data-close aria-label="Cerrar">${I("x",16)}</button></div>
  <p class="mu sm" style="margin:0 0 12px">${eur(inc)} ingresados${gs?" · "+eur(gs)+" de gastos · neto "+eur(inc-gs):""}</p>
- <div class="card" style="padding:6px 16px">${ps.length?ps.map(p=>{const c=cover(p),pr=+p.price||0;return`<a class="li" href="#proyectos/${encodeURIComponent(p.id)}" data-from="#numeros"><span class="th" style="background-image:${c?`url('${esc(c)}')`:grad(p.title)}"></span><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${esc(who(p))} · ${fmt(pdate(p))}${p.rec?"":" · en marcha"}</div></div><div style="text-align:right"><b>${eur(got(p))}</b>${got(p)<pr?`<div class="m">de ${eur(pr)}</div>`:""}</div><span class="mu">${I("chev",16)}</span></a>`}).join(""):`<div class="empty">No cobraste nada este mes.</div>`}</div>
+ <div class="card" style="padding:6px 16px">${ps.length?ps.map(p=>{const c=cover(p),pr=+p.price||0;return`<a class="li" href="#proyectos/${encodeURIComponent(p.id)}" data-from="#numeros"><span class="th" style="background-image:${c?`url('${esc(c)}')`:grad(p.title)}"></span><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${esc(p.artist||who(p))} · ${fmt(pdate(p))}${p.rec?"":" · en marcha"}</div></div><div style="text-align:right"><b>${eur(got(p))}</b>${got(p)<pr?`<div class="m">de ${eur(pr)}</div>`:""}</div><span class="mu">${I("chev",16)}</span></a>`}).join(""):`<div class="empty">No cobraste nada este mes.</div>`}</div>
  ${xs.length?`<div class="k" style="margin:16px 0 6px">Gastos</div><div class="card" style="padding:6px 16px">${xs.map(x=>{const j=x.job&&act().find(p=>p.id===x.job);return`<div class="ev"><div style="flex:1">${esc(x.concept||"Gasto")}<div class="mu sm">${fmt(x.date)}${j?" · "+esc(j.title):""}</div></div><b>${eur(+x.amount||0)}</b></div>`}).join("")}</div>`:""}`;
  $("#mod").classList.add("open");
 }
@@ -648,8 +660,8 @@ function vFin(){
  const best=rows.reduce((a,b)=>b.inc>a.inc?b:a,rows[0]),mx=Math.max(gm,...rows.map(r=>r.inc),1);
  const owed=act().filter(p=>p.rec&&+p.price>0&&!p.paid).reduce((s,p)=>s+(+p.price-got(p)),0);
  const pcC=v=>v>=1?["#d6f5e6","#127a52"]:v>=.6?["#fff1d6","#a46200"]:["#ffe1dc","#b4321c"];
- const byC={};act().filter(p=>pdate(p).startsWith(String(Y))&&got(p)>0).forEach(p=>{const k=who(p)||"Sin nombre";byC[k]=(byC[k]||0)+got(p)});
- const cl=Object.entries(byC).sort((a,b)=>b[1]-a[1]),top=cl.slice(0,5),rest=cl.slice(5).reduce((s,x)=>s+x[1],0);if(rest)top.push(["Otros",rest]);
+ const byC={};act().filter(p=>pdate(p).startsWith(String(Y))&&got(p)>0).forEach(p=>payers(p,got(p)).forEach(x=>{const k=slug(x.n);byC[k]=byC[k]||[x.n,0];byC[k][1]+=x.v}));
+ const cl=Object.values(byC).sort((a,b)=>b[1]-a[1]),top=cl.slice(0,5),rest=cl.slice(5).reduce((s,x)=>s+x[1],0);if(rest)top.push(["Otros",rest]);
  const DC=["#ff5b2e","#3d6bff","#ffb23f","#8a5cf6","#1f9d6b","#b8ada0"];
  let acc=0;const R=46,LL=2*Math.PI*R,donut=top.map((x,i)=>{const fr=x[1]/(tot||1),seg=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${DC[i]}" stroke-width="16" stroke-dasharray="${(fr*LL).toFixed(2)} ${LL}" stroke-dashoffset="${(-acc*LL).toFixed(2)}"/>`;acc+=fr;return seg}).join("");
  const bw=100/12,chart=`<svg viewBox="0 0 300 130" style="width:100%;height:auto" role="img" aria-label="Ingresos por mes frente al objetivo">${rows.map((r,i)=>{const h=r.inc/mx*100;return`<rect x="${i*25+4}" y="${110-h}" width="17" height="${Math.max(h,1)}" rx="4" fill="${r.inc>=gm?"#1f9d6b":i===cm&&Y===now.getFullYear()?"#ff5b2e":"#ffb23f"}" opacity="${i>cm?.3:1}" data-fm="${i}" style="cursor:pointer"><title>${r.n}: ${eur(r.inc)}</title></rect><text x="${i*25+12.5}" y="124" font-size="8" text-anchor="middle" fill="#81776b">${r.n[0].toUpperCase()}</text>`}).join("")}<line x1="0" x2="300" y1="${110-gm/mx*100}" y2="${110-gm/mx*100}" stroke="#1c1813" stroke-dasharray="3 3" stroke-width="1"/><text x="298" y="${106-gm/mx*100}" font-size="8" text-anchor="end" fill="#1c1813">objetivo ${eur(gm)}</text></svg>`;
@@ -674,7 +686,7 @@ function vStats(){
  return`${S.ytErr?`<div class="card" style="border-color:var(--acc);margin-bottom:14px"><b>No puedo leer YouTube</b><p class="mu sm" style="margin:4px 0 0">${esc(S.ytErr)}</p></div>`:""}
  <div class="tiles"><div class="tile"><div class="k">Visualizaciones</div><b>${tv?kfmt(tv):S.ytBusy?"…":"—"}</b><span class="mu sm">en YouTube</span></div><div class="tile"><div class="k">Me gusta</div><b>${tl?kfmt(tl):"—"}</b><span class="mu sm">en YouTube</span></div><div class="tile"><div class="k">Vídeos</div><b>${L.length}</b><span class="mu sm">con enlace de YouTube</span></div><div class="tile"><div class="k">Instagram</div><b>${tig?kfmt(tig):"—"}</b><span class="mu sm">reproducciones apuntadas</span></div></div>
  <div class="sec"><h2>Por vídeo</h2><span class="mu sm">ordenado por visualizaciones</span></div>
- <div class="card">${L.length?L.map(({p,s},i)=>`<div class="li"><span class="mu sm" style="width:18px;text-align:right">${i+1}</span><a class="th w" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer" style="background-image:url('${esc(cover(p))}')" aria-label="Ver en YouTube"></a><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${pLink(p.artist||who(p))}${p.pub?" · "+fmt(p.pub):""}</div><div class="mbar" style="margin-top:6px;width:${((s&&s.v)||0)/mx*100}%;opacity:.8"></div></div><div style="text-align:right"><b>${s?kfmt(s.v):"…"}</b><div class="m">${s?kfmt(s.l)+" ♥":""}</div><button class="chip" style="margin-top:4px;border:0" data-ig="${esc(p.id)}">IG ${ig[p.id]?kfmt(+ig[p.id]):"+"}</button></div></div>`).join(""):`<div class="empty">Cuando tus trabajos entregados tengan enlace de YouTube, aquí verás cómo funciona cada uno.</div>`}</div>
+ <div class="card">${L.length?L.map(({p,s},i)=>`<div class="li"><span class="mu sm" style="width:18px;text-align:right">${i+1}</span><a class="th w" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer" style="background-image:url('${esc(cover(p))}')" aria-label="Ver en YouTube"></a><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${artLinks(p)}${p.pub?" · "+fmt(p.pub):""}</div><div class="mbar" style="margin-top:6px;width:${((s&&s.v)||0)/mx*100}%;opacity:.8"></div></div><div style="text-align:right"><b>${s?kfmt(s.v):"…"}</b><div class="m">${s?kfmt(s.l)+" ♥":""}</div><button class="chip" style="margin-top:4px;border:0" data-ig="${esc(p.id)}">IG ${ig[p.id]?kfmt(+ig[p.id]):"+"}</button></div></div>`).join(""):`<div class="empty">Cuando tus trabajos entregados tengan enlace de YouTube, aquí verás cómo funciona cada uno.</div>`}</div>
  <p class="mu sm">Las cifras de Instagram las apuntas tú (botón IG de cada vídeo): Instagram no deja leerlas automáticamente sin una cuenta de empresa y una app aprobada por Meta.</p>`;
 }
 
