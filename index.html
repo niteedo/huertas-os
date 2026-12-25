@@ -58,7 +58,7 @@ em.s,.serif{font-family:var(--serif);font-style:italic;font-weight:500;letter-sp
 .empty{padding:22px;text-align:center;color:var(--mu);font-size:14px}
 /* barra de navegación */
 #tabs{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 12px);display:flex;gap:2px;padding:6px;border-radius:30px;background:rgba(28,24,19,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 16px 40px -14px rgba(0,0,0,.5)}
-#tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;padding:7px 0 6px;border-radius:24px;color:rgba(255,255,255,.62);font-size:10.5px;font-weight:600;transition:background .2s,color .2s}
+#tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;padding:7px 0 6px;border-radius:24px;color:rgba(255,255,255,.62);font-size:10.5px;font-weight:600;transition:background .2s,color .2s}
 #tabs a svg{width:22px;height:22px}
 #tabs a.on{background:rgba(255,255,255,.14);color:#fff}
 #tabs a.on svg{color:var(--acc2)}
@@ -136,6 +136,26 @@ em.s,.serif{font-family:var(--serif);font-style:italic;font-weight:500;letter-sp
 #pv .n{color:rgba(255,255,255,.7);font-size:13px;font-weight:600}
 .done{display:grid;gap:12px;text-align:center;padding:10px 0}
 .done .ok{width:56px;height:56px;margin:0 auto;border-radius:50%;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:28px}
+.pjs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:700px){.pjs{grid-template-columns:repeat(3,1fr)}}@media(min-width:1000px){.pjs{grid-template-columns:repeat(4,1fr)}}
+.pj{display:block}.pj .cv{aspect-ratio:4/3;border-radius:16px;background:#ddd center/cover;box-shadow:0 12px 24px -14px rgba(40,25,10,.5);position:relative;overflow:hidden;transition:transform .15s}
+.pj:active .cv{transform:scale(.97)}
+.pj .cv i{position:absolute;top:7px;left:7px;font-style:normal;font-size:10px;font-weight:700;padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.9)}
+.pj .cv u{position:absolute;right:7px;bottom:7px;text-decoration:none;font-size:11px;font-weight:700;padding:3px 7px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff}
+.pj b{display:block;margin-top:8px;font-size:14px;line-height:1.25}
+.pj span{font-size:12.5px;color:var(--mu)}
+.srch{width:100%;border:1px solid var(--ln);background:var(--solid);border-radius:14px;padding:11px 14px;font-size:16px;outline:0}
+.srch:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accs)}
+.back{display:inline-flex;align-items:center;gap:4px;font-weight:600;font-size:14px;color:var(--acc);margin-bottom:10px}
+.hero{aspect-ratio:16/9;border-radius:22px;background:#ddd center/cover;box-shadow:var(--sh);position:relative;overflow:hidden;display:block}
+.hero.f{aspect-ratio:4/3}
+.hero .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;color:var(--acc)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:0;margin:-4px 0;font-size:14px}.facts dt{padding-right:14px!important}
+.facts dt{color:var(--mu);padding:8px 0;border-top:1px solid var(--ln)}.facts dd{margin:0;padding:8px 0;border-top:1px solid var(--ln);text-align:right;font-weight:600;overflow-wrap:anywhere}
+.facts dt:first-of-type,.facts dd:first-of-type{border-top:0}
+table.mt tbody tr[data-fm]{cursor:pointer}
+table.mt tbody tr[data-fm]:hover td{background:rgba(255,91,46,.05)}
+table.mt td.cv{color:var(--mu);width:14px;padding-left:0}
 /* oficina */
 .ofw{overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.ofw::-webkit-scrollbar{display:none}
 .of{display:block;min-width:760px;width:100%;height:auto}
@@ -326,12 +346,14 @@ const IC={
  plus:'<path d="M12 5v14M5 12h14"/>',
  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
  x:'<path d="M6 6l12 12M18 6 6 18"/>',
- back:'<path d="M15 5l-7 7 7 7"/>'
+ back:'<path d="M15 5l-7 7 7 7"/>',
+ grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+ chev:'<path d="M9 5l7 7-7 7"/>'
 };
 const I=(n,s=20)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
 /* ---------- navegación ---------- */
-const TABS=[["inicio","Inicio","home"],["ideas","Ideas","idea"],["oficina","Oficina","office"],["numeros","Números","chart"],["cerebro","Cerebro","brain"]];
+const TABS=[["inicio","Inicio","home"],["ideas","Ideas","idea"],["proyectos","Proyectos","grid"],["oficina","Oficina","office"],["numeros","Números","chart"],["cerebro","Cerebro","brain"]];
 function route(){const h=(location.hash||"#inicio").slice(1).split("/");return{v:TABS.some(t=>t[0]===h[0])?h[0]:"inicio",a:h[1]||""}}
 function tabs(){const r=route();$("#tabs").innerHTML=TABS.map(t=>`<a href="#${t[0]}" class="${r.v===t[0]?"on":""}" aria-current="${r.v===t[0]?"page":"false"}">${I(t[2])}<span>${t[1]}</span></a>`).join("")}
 let lastKey="";
@@ -339,7 +361,7 @@ function render(fresh){
  if(!S.ready)return;
  const r=route(),key=r.v+"/"+r.a;fresh=fresh||key!==lastKey;lastKey=key;
  const y=scrollY;
- $("#app").innerHTML=({inicio:vInicio,ideas:vIdeas,oficina:vOficina,numeros:vNumeros,cerebro:vCerebro})[r.v](r.a);
+ $("#app").innerHTML=({inicio:vInicio,ideas:vIdeas,proyectos:vProyectos,oficina:vOficina,numeros:vNumeros,cerebro:vCerebro})[r.v](r.a);
  tabs();
  if(fresh){scrollTo(0,0);if(!FXR)document.querySelectorAll("#app>*,#app .stag>*").forEach((e,i)=>{e.classList.add("rv");e.style.animationDelay=Math.min(i,10)*45+"ms"})}else scrollTo(0,y);
  after(r.v);
@@ -529,6 +551,59 @@ function vOficina(){
  <div class="desks stag">${D.map(d=>`<${d.soon?"div":`a href="${d.h}"`} class="dk${d.soon?" soon":""}"><span class="dot" style="background:${d.c}1f;color:${d.c}">${I(d.i)}</span><b>${esc(d.n)}</b><span>${esc(d.r)} · ${esc(d.s)}</span></${d.soon?"div":"a"}>`).join("")}</div>`;
 }
 
+/* ---------- PROYECTOS (realizados, solo lectura) ---------- */
+const jdate=p=>p.pub||p.shoot||p.paidOn||"";
+let pjK="todos",pjY="",pjQ="",pjBack="";
+const nrm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function vProyectos(a){
+ if(a)return vProyecto(a);
+ pjBack="";
+ const all=pjAll();
+ const ys=[...new Set(all.map(p=>jdate(p).slice(0,4)).filter(Boolean))].sort().reverse();
+ const L=pjFilter(all);
+ const nv=all.filter(p=>!isF(p)).length,nf=all.length-nv;
+ return`<header class="hd"><div class="k">Archivo</div><h1>Mis <em class="s">proyectos</em></h1><p>${all.length} trabajo${all.length===1?"":"s"} realizado${all.length===1?"":"s"} · ${nv} vídeo${nv===1?"":"s"} y ${nf} sesi${nf===1?"ón":"ones"} de fotos.</p></header>
+ <input class="srch" id="pj-q" type="search" placeholder="Buscar por título, artista, cliente o lugar" value="${esc(pjQ)}" aria-label="Buscar proyectos">
+ <div class="chips" style="margin:12px 0 6px">${[["todos","Todos"],["video","Vídeo"],["foto","Fotografía"]].map(x=>`<button class="chip${pjK===x[0]?" on":""}" data-pjk="${x[0]}">${x[1]}</button>`).join("")}<span style="width:8px;flex:none"></span>${["",...ys].map(y=>`<button class="chip${pjY===y?" on":""}" data-pjy="${y}">${y||"Todos los años"}</button>`).join("")}</div>
+ <div id="pj-list">${pjGrid(L)}</div>`;
+}
+const pjAll=()=>act().filter(p=>p.rec).sort((x,y)=>jdate(y).localeCompare(jdate(x)));
+function pjFilter(all){const q=nrm(pjQ).trim();return all.filter(p=>(pjK==="todos"||(pjK==="foto")===isF(p))&&(!pjY||jdate(p).startsWith(pjY))&&(!q||q.split(/\s+/).every(w=>nrm([p.title,p.artist,p.client,p.payer,p.place,p.desc].join(" ")).includes(w))))}
+function pjGrid(L){return L.length?`<div class="pjs stag" style="margin-top:10px">${L.map(p=>{const c=cover(p),v=S.yt[yid(p.yt)];return`<a class="pj" href="#proyectos/${encodeURIComponent(p.id)}"><div class="cv" style="background-image:${c?`url('${esc(c)}')`:grad(p.title)}"><i>${isF(p)?"Foto":"Vídeo"}</i>${v&&v.v?`<u>${kfmt(v.v)} ▶</u>`:""}</div><b>${esc(p.title)}</b><span>${esc(who(p))}${jdate(p)?" · "+fmt(jdate(p)):""}</span></a>`}).join("")}</div>`:`<div class="card empty" style="margin-top:10px">No hay proyectos con estos filtros.</div>`}
+function vProyecto(id){
+ const p=act().find(x=>x.id===decodeURIComponent(id));
+ const back=pjBack||"#proyectos",bl=back.startsWith("#numeros")?"Mis finanzas":"Proyectos";
+ if(!p)return`<a class="back" href="${back}">${I("back",18)}${bl}</a><div class="card empty">No encuentro este proyecto. Puede que se haya borrado en Huertas Films.</div>`;
+ const c=cover(p),y=yid(p.yt),v=S.yt[y],ig=(S.os.ig||{})[p.id],pr=+p.price||0,g=got(p);
+ const xs=exp().filter(x=>x.job===p.id),xg=xs.reduce((t,x)=>t+(+x.amount||0),0);
+ const idea=S.ideas.find(i=>i.jobId===p.id),rf=idea?refsOf(idea.id):[];
+ const rows=[["Estado",stage(p)],[isF(p)?"Cliente":"Artista",esc(p.artist)],["Cliente",!isF(p)&&p.client&&p.client!==p.artist?esc(p.client):""],["Quién paga",p.payer?esc(p.payer):""],["Publicado",fmt(p.pub)],[isF(p)?"Sesión":"Rodaje",fmt(p.shoot)+(p.time?", "+esc(p.time):"")],["Localización",esc(p.place)],["Colaboradores",esc(p.col)],
+  ["Importe",pr?eur(pr):""],["Cobrado",pr?(p.paid?"Todo"+(p.paidOn?" · "+fmt(p.paidOn):""):g?eur(g)+" · faltan "+eur(pr-g):"Pendiente"):""],["Gastos",xg?eur(xg):""],["Beneficio",pr&&xg?eur(pr-xg):""]].filter(r=>String(r[1]).trim());
+ return`<a class="back" href="${back}">${I("back",18)}${bl}</a>
+ <div class="grid g2">
+  <div>${c||y?`<${p.yt?`a href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer"`:"div"} class="hero${isF(p)?" f":""}" style="background-image:url('${esc(c)}')">${y?`<span class="pl">${I("play",26)}</span>`:""}</${p.yt?"a":"div"}>`:`<div class="hero" style="background:${grad(p.title)}"></div>`}
+   <div class="k" style="margin-top:16px">${isF(p)?"Fotografía":"Vídeo"}${jdate(p)?" · "+fmt(jdate(p)):""}</div><h1 style="font-size:30px;font-weight:800;margin-top:4px">${esc(p.title)}</h1><p class="mu" style="margin:4px 0 0">${esc(who(p))}</p>
+   ${p.desc?`<p style="white-space:pre-line;margin:14px 0 0">${esc(p.desc)}</p>`:""}
+   <div class="chips" style="margin-top:14px;flex-wrap:wrap">${p.yt?`<a class="chip" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer">${I("ext",14)}${isF(p)?"Abrir galería":y?"Ver en YouTube":"Abrir enlace"}</a>`:""}<a class="chip" href="${jobUrl(p)}" target="_blank" rel="noopener">${I("ext",14)}Abrir en Huertas Films</a></div>
+  </div>
+  <div class="grid" style="align-content:start">
+   ${v&&!v.na?`<div class="tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile"><div class="k">Visitas</div><b style="font-size:22px">${kfmt(v.v)}</b></div><div class="tile"><div class="k">Me gusta</div><b style="font-size:22px">${kfmt(v.l)}</b></div><div class="tile"><div class="k">Instagram</div><b style="font-size:22px">${ig?kfmt(+ig):"—"}</b></div></div>`:""}
+   <div class="card"><dl class="facts">${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl></div>
+   ${xs.length?`<div class="card"><div class="k" style="margin-bottom:6px">Gastos</div>${xs.map(x=>`<div class="ev"><div style="flex:1">${esc(x.concept||"Gasto")}<div class="mu sm">${fmt(x.date)}</div></div><b>${eur(+x.amount||0)}</b></div>`).join("")}</div>`:""}
+   ${idea?`<a class="card" href="#ideas/${esc(idea.id)}" style="display:block"><div class="k">Nació de una idea</div><div style="font:italic 500 19px/1.2 var(--serif);margin:6px 0">${esc(idea.title)}</div>${rf.length?`<div class="thumbs">${rf.slice(0,5).map(r=>`<i style="background-image:url('${esc(r.t)}')"></i>`).join("")}</div>`:""}</a>`:""}
+  </div>
+ </div>`;
+}
+function monthModal(Y,m){
+ const k=Y+"-"+pad(m+1),ps=act().filter(p=>pdate(p).startsWith(k)&&got(p)>0).sort((a,b)=>pdate(a).localeCompare(pdate(b)));
+ const xs=exp().filter(x=>String(x.date||"").startsWith(k)),inc=ps.reduce((s,p)=>s+got(p),0),gs=xs.reduce((s,x)=>s+(+x.amount||0),0);
+ $("#sheet").innerHTML=`<div class="row" style="margin-bottom:4px"><h2 style="font-size:24px">${MES[m][0].toUpperCase()+MES[m].slice(1)} <em class="s">${Y}</em></h2><span class="sp"></span><button class="btn s" data-close aria-label="Cerrar">${I("x",16)}</button></div>
+ <p class="mu sm" style="margin:0 0 12px">${eur(inc)} ingresados${gs?" · "+eur(gs)+" de gastos · neto "+eur(inc-gs):""}</p>
+ <div class="card" style="padding:6px 16px">${ps.length?ps.map(p=>{const c=cover(p),pr=+p.price||0;return`<a class="li" href="#proyectos/${encodeURIComponent(p.id)}" data-from="#numeros"><span class="th" style="background-image:${c?`url('${esc(c)}')`:grad(p.title)}"></span><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${esc(who(p))} · ${fmt(pdate(p))}${p.rec?"":" · en marcha"}</div></div><div style="text-align:right"><b>${eur(got(p))}</b>${got(p)<pr?`<div class="m">de ${eur(pr)}</div>`:""}</div><span class="mu">${I("chev",16)}</span></a>`}).join(""):`<div class="empty">No cobraste nada este mes.</div>`}</div>
+ ${xs.length?`<div class="k" style="margin:16px 0 6px">Gastos</div><div class="card" style="padding:6px 16px">${xs.map(x=>{const j=x.job&&act().find(p=>p.id===x.job);return`<div class="ev"><div style="flex:1">${esc(x.concept||"Gasto")}<div class="mu sm">${fmt(x.date)}${j?" · "+esc(j.title):""}</div></div><b>${eur(+x.amount||0)}</b></div>`}).join("")}</div>`:""}`;
+ $("#mod").classList.add("open");
+}
+
 /* ---------- NÚMEROS ---------- */
 function incomeMonth(y,m){return act().reduce((s,p)=>{const d=pdate(p);return d.startsWith(y+"-"+pad(m+1))?s+got(p):s},0)}
 function vNumeros(a){
@@ -549,15 +624,15 @@ function vFin(){
  const cl=Object.entries(byC).sort((a,b)=>b[1]-a[1]),top=cl.slice(0,5),rest=cl.slice(5).reduce((s,x)=>s+x[1],0);if(rest)top.push(["Otros",rest]);
  const DC=["#ff5b2e","#3d6bff","#ffb23f","#8a5cf6","#1f9d6b","#b8ada0"];
  let acc=0;const R=46,LL=2*Math.PI*R,donut=top.map((x,i)=>{const fr=x[1]/(tot||1),seg=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${DC[i]}" stroke-width="16" stroke-dasharray="${(fr*LL).toFixed(2)} ${LL}" stroke-dashoffset="${(-acc*LL).toFixed(2)}"/>`;acc+=fr;return seg}).join("");
- const bw=100/12,chart=`<svg viewBox="0 0 300 130" style="width:100%;height:auto" role="img" aria-label="Ingresos por mes frente al objetivo">${rows.map((r,i)=>{const h=r.inc/mx*100;return`<rect x="${i*25+4}" y="${110-h}" width="17" height="${Math.max(h,1)}" rx="4" fill="${r.inc>=gm?"#1f9d6b":i===cm&&Y===now.getFullYear()?"#ff5b2e":"#ffb23f"}" opacity="${i>cm?.3:1}"><title>${r.n}: ${eur(r.inc)}</title></rect><text x="${i*25+12.5}" y="124" font-size="8" text-anchor="middle" fill="#81776b">${r.n[0].toUpperCase()}</text>`}).join("")}<line x1="0" x2="300" y1="${110-gm/mx*100}" y2="${110-gm/mx*100}" stroke="#1c1813" stroke-dasharray="3 3" stroke-width="1"/><text x="298" y="${106-gm/mx*100}" font-size="8" text-anchor="end" fill="#1c1813">objetivo ${eur(gm)}</text></svg>`;
+ const bw=100/12,chart=`<svg viewBox="0 0 300 130" style="width:100%;height:auto" role="img" aria-label="Ingresos por mes frente al objetivo">${rows.map((r,i)=>{const h=r.inc/mx*100;return`<rect x="${i*25+4}" y="${110-h}" width="17" height="${Math.max(h,1)}" rx="4" fill="${r.inc>=gm?"#1f9d6b":i===cm&&Y===now.getFullYear()?"#ff5b2e":"#ffb23f"}" opacity="${i>cm?.3:1}" data-fm="${i}" style="cursor:pointer"><title>${r.n}: ${eur(r.inc)}</title></rect><text x="${i*25+12.5}" y="124" font-size="8" text-anchor="middle" fill="#81776b">${r.n[0].toUpperCase()}</text>`}).join("")}<line x1="0" x2="300" y1="${110-gm/mx*100}" y2="${110-gm/mx*100}" stroke="#1c1813" stroke-dasharray="3 3" stroke-width="1"/><text x="298" y="${106-gm/mx*100}" font-size="8" text-anchor="end" fill="#1c1813">objetivo ${eur(gm)}</text></svg>`;
  return`<div class="row" style="margin-bottom:12px;flex-wrap:wrap"><div class="chips">${ys.map(y=>`<button class="chip${+y===Y?" on":""}" data-finy="${y}">${y}</button>`).join("")}</div><span class="sp"></span><button class="btn s" data-goal>Objetivo: ${eur(gm)}/mes</button></div>
  <div class="card dark"><div class="row" style="gap:16px;flex-wrap:wrap;align-items:center"><div class="ring">${ringSVG(f,"#ffb23f","#ff5b2e","rg2").replace('rgba(128,118,107,.18)','rgba(255,255,255,.12)')}<b style="color:#fff">${Math.round(f*100)}%<small style="color:rgba(255,255,255,.6)">cubierto</small></b></div>
   <div style="flex:1;min-width:220px"><div class="k">Tu ${Y} de un vistazo</div><p class="mu sm" style="margin:4px 0 10px">Objetivo de ${eur(gm)} al mes · ${Y===now.getFullYear()?"hasta "+MES[cm]:"año completo"}: ${eur(goal)}</p>
   <div class="kp"><div class="hi"><b>${eur(tot)}</b><small>Ingresos del año</small></div><div><b>${eur(gas)}</b><small>Gastos</small></div><div class="hi"><b>${eur(tot-gas)}</b><small>Neto</small></div><div><b>${nj}</b><small>Trabajos cobrados</small></div><div><b>${nj?eur(tot/nj):"—"}</b><small>Media por trabajo</small></div><div><b>${eur(owed)}</b><small>Pendiente de cobro</small></div></div></div></div></div>
  <div class="grid g2" style="margin-top:14px">
-  <div class="card"><div class="k" style="margin-bottom:8px">Mes a mes</div><div class="tw"><table class="mt"><thead><tr><th>Mes</th><th class="r">Trab.</th><th style="width:30%">Ingresos</th><th class="r"></th><th class="r">Objetivo</th><th class="r">Gastos</th><th class="r">Neto</th></tr></thead><tbody>
-  ${rows.map(r=>{const v=r.inc/gm,c=pcC(v);return`<tr class="${r.m===cm&&Y===now.getFullYear()?"cur":""}" style="${r.m>cm?"opacity:.4":""}"><td>${r.n[0].toUpperCase()+r.n.slice(1)}</td><td class="r">${r.c}</td><td><div class="mbar" style="width:${(r.inc/mx*100).toFixed(1)}%"></div></td><td class="r">${eur(r.inc)}</td><td class="r">${r.m<=cm?`<span class="pc" style="background:${c[0]};color:${c[1]}">${Math.round(v*100)}%</span>`:""}</td><td class="r">${r.g?eur(r.g):""}</td><td class="r">${eur(r.net)}</td></tr>`}).join("")}
-  </tbody><tfoot><tr><td>Total</td><td class="r">${nj}</td><td></td><td class="r">${eur(tot)}</td><td class="r">${Math.round(f*100)}%</td><td class="r">${eur(gas)}</td><td class="r">${eur(tot-gas)}</td></tr></tfoot></table></div></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><div class="k">Mes a mes</div><span class="sp"></span><span class="mu sm">Toca un mes para ver sus trabajos</span></div><div class="tw"><table class="mt"><thead><tr><th>Mes</th><th class="r">Trab.</th><th style="width:30%">Ingresos</th><th class="r"></th><th class="r">Objetivo</th><th class="r">Gastos</th><th class="r">Neto</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>{const v=r.inc/gm,c=pcC(v);return`<tr class="${r.m===cm&&Y===now.getFullYear()?"cur":""}" style="${r.m>cm?"opacity:.4":""}" data-fm="${r.m}" tabindex="0" role="button" aria-label="Ver los trabajos de ${r.n}"><td>${r.n[0].toUpperCase()+r.n.slice(1)}</td><td class="r">${r.c}</td><td><div class="mbar" style="width:${(r.inc/mx*100).toFixed(1)}%"></div></td><td class="r">${eur(r.inc)}</td><td class="r">${r.m<=cm?`<span class="pc" style="background:${c[0]};color:${c[1]}">${Math.round(v*100)}%</span>`:""}</td><td class="r">${r.g?eur(r.g):""}</td><td class="r">${eur(r.net)}</td><td class="cv">${I("chev",14)}</td></tr>`}).join("")}
+  </tbody><tfoot><tr><td>Total</td><td class="r">${nj}</td><td></td><td class="r">${eur(tot)}</td><td class="r">${Math.round(f*100)}%</td><td class="r">${eur(gas)}</td><td class="r">${eur(tot-gas)}</td><td></td></tr></tfoot></table></div></div>
   <div class="grid" style="align-content:start">
    <div class="card"><div class="k">Ingresos por cliente</div>${top.length?`<div class="row" style="gap:16px;margin-top:10px"><div class="ring" style="width:120px;height:120px"><svg viewBox="0 0 120 120">${donut}</svg><b style="font-size:15px">${eur(tot)}<small>${cl.length} clientes</small></b></div><div class="legend" style="flex:1">${top.map((x,i)=>`<div><i style="background:${DC[i]}"></i><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x[0])}</span><b>${Math.round(x[1]/(tot||1)*100)}%</b></div>`).join("")}</div></div>`:`<div class="empty">Sin cobros este año.</div>`}</div>
    <div class="card"><div class="k">Ingresos por mes</div>${chart}<p class="mu sm" style="margin:4px 0 0">Mejor mes: ${best.inc?best.n+" ("+eur(best.inc)+")":"—"}</p></div>
@@ -627,6 +702,10 @@ document.addEventListener("click",e=>{
  if(b=t.closest("[data-idea]")){const x=S.ideas.find(i=>i.id===b.dataset.idea);if(x)ideaModal(x);return}
  if(t.closest("[data-close]")||t.id==="mod"){closeMod();return}
  if(b=t.closest(".desk")){if(b.dataset.soon){toast("Este puesto llega en una próxima fase");return}if(b.dataset.go)location.hash=b.dataset.go;return}
+ if(b=t.closest("[data-fm]")){monthModal(finY,+b.dataset.fm);return}
+ if(b=t.closest("[data-from]")){pjBack=b.dataset.from;$("#mod").classList.remove("open");return}
+ if(b=t.closest("[data-pjk]")){pjK=b.dataset.pjk;render(0);return}
+ if(b=t.closest("[data-pjy]")){pjY=b.dataset.pjy;render(0);return}
  if(b=t.closest("[data-finy]")){finY=+b.dataset.finy;render(0);return}
  if(t.closest("[data-goal]")){const v=prompt("¿Cuánto quieres ingresar al mes? (€)",goalMonth());if(v&&+v>0){osSave({goalMonth:Math.round(+v)});render(0)}return}
  if(b=t.closest("[data-ig]")){const id=b.dataset.ig,ig=Object.assign({},S.os.ig||{}),v=prompt("Reproducciones en Instagram de este vídeo",ig[id]||"");if(v===null)return;const n=Math.round(+String(v).replace(/\D/g,""));if(n>0)ig[id]=n;else delete ig[id];osSave({ig});render(0);return}
@@ -636,13 +715,14 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{
  if(pv){if(e.key==="Escape")pvClose();else if(e.key==="ArrowLeft")pvGo(-1);else if(e.key==="ArrowRight")pvGo(1);return}
  if(e.key==="Escape"&&$("#mod").classList.contains("open"))closeMod();
- if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".desk,[data-idea]")){e.preventDefault();e.target.click()}
+ if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".desk,[data-idea],tr[data-fm]")){e.preventDefault();e.target.click()}
  if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)&&e.target.id==="cap-t")$("#cap-go").click();
 });
 document.addEventListener("paste",e=>{const bd=$("#brd");if(!bd||!$("#mod").classList.contains("open"))return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();refAdd(bd.dataset.idea,fs)}});
 {let sx=null,sy=0;const p=$("#pv");p.addEventListener("touchstart",e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});p.addEventListener("touchend",e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))pvGo(dx<0?1:-1);else if(dy>90)pvClose()})}
 let bT;
 document.addEventListener("input",e=>{const t=e.target;
+ if(t.id==="pj-q"){pjQ=t.value;const w=$("#pj-list");if(w)w.innerHTML=pjGrid(pjFilter(pjAll()))}
  if(t.dataset.bk){const brain=Object.assign({},S.os.brain||{},{[t.dataset.bk]:t.value});S.os.brain=brain;clearTimeout(bT);bT=setTimeout(()=>osSave({brain}),600)}
  if(t.id==="b-name"){S.os.name=t.value;clearTimeout(bT);bT=setTimeout(()=>osSave({name:t.value.trim()}),600)}
 });
