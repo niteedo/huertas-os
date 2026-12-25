@@ -167,6 +167,7 @@ a.pl-n:hover{color:var(--acc);text-decoration-color:currentColor}
 .of .desk{cursor:pointer}
 .of .desk:hover .bub,.of .desk:focus .bub{transform:translateY(-4px)}
 .of .bub{transition:transform .25s}
+.of .pulse{transform-box:fill-box;transform-origin:center;animation:pl 1.4s ease-out infinite}@keyframes pl{to{transform:scale(3.2);opacity:0}}
 .of .who{animation:bob 2.6s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(-3px)}}
 .desks{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -274,7 +275,7 @@ const FXR=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let tT;function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("on"),2400)}
 
 /* ---------- datos (trabajos de Huertas Films: solo lectura) ---------- */
-const S={jobs:[],ex:{},os:{},ideas:[],refs:[],be:null,ready:0,yt:{},ytErr:"",ytBusy:0};
+const S={jobs:[],ex:{},os:{},ideas:[],refs:[],snaps:[],snapReady:0,be:null,ready:0,yt:{},ytErr:"",ytBusy:0};
 const act=()=>S.jobs.filter(p=>p&&!p.del);
 const isF=p=>p.kind==="foto";
 const got=p=>{const pr=+p.price||0;return p.paid?pr:Math.min(pr,Math.max(0,+p.pago||0))};
@@ -341,8 +342,18 @@ async function ytLoad(){
    ids.slice(i,i+50).forEach(x=>{if(!S.yt[x])S.yt[x]={v:0,l:0,c:0,na:1}});
   }
  }catch(e){S.ytErr="Sin conexión con YouTube."}
- S.ytBusy=0;soft();
+ S.ytBusy=0;ytSnap();soft();
 }
+/* Semana ISO, p. ej. «2026-W52» */
+function wkKey(d=new Date()){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=t.getUTCFullYear(),w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+"-W"+pad(w)}
+/* Una foto de las visitas por semana, para ver cuánto crece cada vídeo */
+function ytSnap(){if(!S.be||!S.snapReady||S.ytErr)return;const v={};Object.entries(S.yt).forEach(([k,x])=>{if(!x.na)v[k]=x.v||0});if(!Object.keys(v).length)return;
+ const wk=wkKey(),o={at:Date.now(),v},ex=S.snaps.find(x=>x.id===wk);if(ex&&ex.at>Date.now()-864e5*6)return;
+ if(!ex){S.snaps.push(Object.assign({id:wk},o));S.be.ytsnap.doc(wk).set(o).catch(()=>{})}}
+function growth(){const now=Date.now(),old=S.snaps.filter(x=>x.at<=now-864e5*6).sort((a,b)=>b.at-a.at)[0]||S.snaps.filter(x=>x.id!==wkKey()).sort((a,b)=>b.at-a.at)[0];
+ if(!old||!Object.keys(S.yt).length)return null;const d={};Object.entries(S.yt).forEach(([k,x])=>{if(!x.na&&old.v[k]!=null)d[k]=Math.max(0,(x.v||0)-old.v[k])});
+ const tot=Object.values(d).reduce((s,x)=>s+x,0),days=Math.max(1,Math.round((now-old.at)/864e5));let best=null;Object.entries(d).forEach(([k,x])=>{if(x>0&&(!best||x>best.d))best={id:k,d:x}});
+ const bp=best&&act().find(p=>yid(p.yt)===best.id);return{d,tot,days,best:bp?{p:bp,d:best.d}:null}}
 const ytTotal=()=>Object.values(S.yt).reduce((s,x)=>s+(x.v||0),0);
 
 /* ---------- iconos ---------- */
@@ -423,6 +434,25 @@ function dayItems(ds){const o=[];act().filter(p=>!p.rec).forEach(p=>{if(p.shoot=
  S.ideas.filter(x=>x.due===ds&&x.status!=="hecha").forEach(x=>o.push({t:x.title,s:"Idea · "+ist(x.status)[1],c:"l",h:"#ideas/"+x.id}));return o}
 function delivered(y,m){return act().filter(p=>p.rec&&(p.pub||p.paidOn||p.shoot||"").startsWith(y+(m!=null?"-"+pad(m+1):"")))}
 
+/* ---------- REPASO SEMANAL (sin importes: en Inicio no salen precios) ---------- */
+function review(){
+ const wk=wkKey();if(S.os.revDone===wk)return"";
+ const wd=weekDays(),from=dstr(new Date(pd(wd[0]).getTime()-7*864e5)),to=dstr(new Date(pd(wd[0]).getTime()-864e5)),inR=d=>d&&d>=from&&d<=to;
+ const del=act().filter(p=>p.rec&&inR(p.pub)),sh=act().filter(p=>inR(p.shoot)),cob=act().filter(p=>inR(p.paidOn)),ni=S.ideas.filter(i=>{const d=dstr(new Date(i.at||0));return inR(d)});
+ const next=wd.map(dayItems).flat().length,G=growth();
+ const old=S.ideas.filter(i=>(i.status==="idea"||i.status==="desarrollo")&&(i.at||0)<Date.now()-21*864e5).sort((a,b)=>(a.at||0)-(b.at||0))[0];
+ const it=[[del.length,"entregado"+(del.length===1?"":"s"),del.map(p=>p.title)],[sh.length,(sh.length===1?"rodaje o sesión":"rodajes y sesiones"),sh.map(p=>p.title)],[cob.length,"cobro"+(cob.length===1?"":"s"),cob.map(p=>p.artist||p.title)],[ni.length,"idea"+(ni.length===1?" nueva":"s nuevas"),ni.map(i=>i.title)]];
+ const nada=it.every(x=>!x[0]);
+ return`<div class="card" style="margin-top:14px;background:linear-gradient(150deg,rgba(255,240,232,.95),rgba(240,234,255,.9))"><div class="row"><div class="k">Repaso · semana del ${fmt(from)} al ${fmt(to)}</div><span class="sp"></span><button class="btn s" data-revok>Hecho</button></div>
+  <h2 style="font-size:21px;font-weight:750;margin:8px 0 10px">${nada?"Semana <em class=\"s\">tranquila</em>":"La semana pasada <em class=\"s\">hiciste</em>"}</h2>
+  ${nada?`<p class="mu sm" style="margin:0 0 6px">No hubo entregas, rodajes, cobros ni ideas nuevas. Buen momento para mover una idea.</p>`:`<div class="tiles" style="grid-template-columns:repeat(4,1fr);gap:6px">${it.map(x=>`<div style="text-align:center"><b style="font-size:24px;font-weight:800">${x[0]}</b><div class="mu" style="font-size:11px;line-height:1.2">${x[1]}</div></div>`).join("")}</div>
+  ${it.filter(x=>x[0]).map(x=>`<div class="mu sm" style="margin-top:8px"><b style="color:var(--ink)">${x[1][0].toUpperCase()+x[1].slice(1)}:</b> ${x[2].slice(0,4).map(esc).join(", ")}${x[2].length>4?"…":""}</div>`).join("")}`}
+  ${G&&G.tot?`<div class="mu sm" style="margin-top:8px"><b style="color:var(--ok)">+${kfmt(G.tot)}</b> visualizaciones en YouTube${G.best?", sobre todo «"+esc(G.best.p.title)+"»":""}.</div>`:""}
+  <div class="mu sm" style="margin-top:8px">Esta semana: ${next?next+" cosa"+(next>1?"s":"")+" en la agenda":"agenda libre"}.</div>
+  ${old?`<a class="ev" href="#ideas/${esc(old.id)}" style="margin-top:10px"><span class="bar l"></span><div style="flex:1"><div class="k">Idea olvidada</div><b>${esc(old.title)}</b><div class="mu sm">Apuntada el ${fmt(dstr(new Date(old.at)))} · ${esc(ist(old.status)[1])}</div></div><span class="chip l">Recuperar</span></a>`:""}
+ </div>`;
+}
+
 /* ---------- INICIO ---------- */
 function vInicio(){
  const h=new Date().getHours(),sal=h<6?"Buenas noches":h<14?"Buenos días":h<21?"Buenas tardes":"Buenas noches",nm=(S.os.name||"").trim();
@@ -443,6 +473,7 @@ function vInicio(){
  const nIdeas=S.ideas.filter(x=>x.status!=="hecha").length,yt=ytTotal();
  return`<header class="hd"><div class="k">${DIA[now.getDay()]} ${now.getDate()} de ${MES[M]}</div><h1>${sal}${nm?`, <em class="s">${esc(nm)}</em>`:""}.</h1><p>¿Qué idea tienes hoy?</p></header>
  ${capture()}
+ ${review()}
  <div class="sec"><h2>En marcha</h2><span class="mu sm">${pend.length} trabajo${pend.length===1?"":"s"}${dev.length?" · "+dev.length+" idea"+(dev.length>1?"s":""):""}</span><a href="#ideas">Ver ideas</a></div>
  ${fanH}
  <div class="grid g2 stag" style="margin-top:6px">
@@ -459,7 +490,7 @@ function vInicio(){
   <a class="tile" href="https://huertas-films.netlify.app/#pendientes" target="_blank" rel="noopener"><div class="k">En marcha</div><b data-cnt="${pend.length}">${pend.length}</b><span class="mu sm">trabajos</span></a>
   <a class="tile" href="#numeros">${spark(months)}<div class="k">Este mes</div><b data-cnt="${doneM}">${doneM}</b><span class="mu sm">entregados</span></a>
   <a class="tile" href="#ideas"><div class="k">Ideas</div><b data-cnt="${nIdeas}">${nIdeas}</b><span class="mu sm">guardadas</span></a>
-  <a class="tile" href="#numeros/stats"><div class="k">YouTube</div><b>${yt?kfmt(yt):"—"}</b><span class="mu sm">visualizaciones</span></a>
+  <a class="tile" href="#numeros/stats"><div class="k">YouTube</div><b>${yt?kfmt(yt):"—"}</b><span class="mu sm">${(G=>G&&G.tot?`<span style="color:var(--ok);font-weight:700">+${kfmt(G.tot)}</span> esta semana`:"visualizaciones")(growth())}</span></a>
  </div>
  <div class="chips" style="margin-top:16px"><a class="chip" href="${HF}" target="_blank" rel="noopener">${I("ext",14)}Abrir Huertas Films</a><a class="chip" href="#oficina">${I("office",14)}Mi oficina</a><a class="chip" href="#cerebro">${I("brain",14)}Completar mi cerebro · ${brainPct()}%</a></div>`;
 }
@@ -526,14 +557,19 @@ function closeMod(){$("#mod").classList.remove("open");if(/^#ideas\/./.test(loca
 
 /* ---------- OFICINA ---------- */
 function desks(){
- const Y=new Date().getFullYear(),M=new Date().getMonth(),inc=incomeMonth(Y,M),gm=goalMonth();
- const nI=S.ideas.filter(x=>x.status!=="hecha").length,nL=S.ideas.filter(x=>x.status==="lista").length,yt=ytTotal(),bp=brainPct();
+ const Y=new Date().getFullYear(),M=new Date().getMonth(),inc=incomeMonth(Y,M),gm=goalMonth(),t=today();
+ const nI=S.ideas.filter(x=>x.status!=="hecha").length,nL=S.ideas.filter(x=>x.status==="lista").length,yt=ytTotal(),bp=brainPct(),G=growth();
+ const owed=act().filter(p=>p.rec&&+p.price>0&&!p.paid).map(p=>({p,o:+p.price-got(p)})).sort((a,b)=>b.o-a.o);
+ const nxt=act().filter(p=>!p.rec&&p.shoot&&p.shoot>=t).sort((a,b)=>a.shoot.localeCompare(b.shoot))[0];
+ const dd=nxt?Math.round((pd(nxt.shoot)-pd(t))/864e5):99,when=dd===0?"hoy":dd===1?"mañana":"el "+fmt(nxt&&nxt.shoot);
+ const lista=S.ideas.filter(x=>x.status==="lista")[0];
+ const brainLeft=BRAIN.flatMap(s=>s[3]).filter(q=>String((S.os.brain||{})[q[0]]||"").trim().length<=2).length;
  return[
-  {k:"ideas",n:"Ideas",r:"Banco de ideas",s:nI?nI+" ideas · "+nL+" listas":"Esperando tu primera idea",h:"#ideas",c:"#ff5b2e",i:"idea",wait:nI===0},
-  {k:"fin",n:"Finanzas",r:"Contabilidad",s:Math.round(inc/gm*100)+"% del objetivo de "+MES[M],h:"#numeros",c:"#1f9d6b",i:"euro"},
-  {k:"stats",n:"Estadísticas",r:"Analista",s:yt?kfmt(yt)+" visualizaciones":"Revisando YouTube",h:"#numeros/stats",c:"#3d6bff",i:"chart"},
-  {k:"brain",n:"Cerebro",r:"Memoria del estudio",s:bp+"% completo",h:"#cerebro",c:"#8a5cf6",i:"brain",wait:bp<50},
-  {k:"prod",n:"Productora",r:"Guion y enfoque",s:"Llega en la fase 2",c:"#f59e0b",i:"film",soon:1},
+  {k:"ideas",n:"Ideas",r:"Banco de ideas",s:lista?"«"+lista.title+"» está lista":nI?nI+" ideas en el banco":"Esperando tu primera idea",h:lista?"#ideas/"+lista.id:"#ideas",c:"#ff5b2e",i:"idea",wait:!!lista||nI===0},
+  {k:"fin",n:"Finanzas",r:"Contabilidad",s:owed.length?(owed[0].p.client||owed[0].p.payer||names(owed[0].p)[0]||owed[0].p.title)+" te debe "+eur(owed[0].o):Math.round(inc/gm*100)+"% del objetivo de "+MES[M],h:owed.length?"#proyectos/"+encodeURIComponent(owed[0].p.id):"#numeros",c:"#1f9d6b",i:"euro",wait:owed.length>0,urg:owed.some(x=>x.p.due&&x.p.due<t)},
+  {k:"stats",n:"Estadísticas",r:"Analista",s:G&&G.best?"«"+G.best.p.title+"» +"+kfmt(G.best.d):yt?kfmt(yt)+" visualizaciones":"Revisando YouTube",h:"#numeros/stats",c:"#3d6bff",i:"chart"},
+  {k:"brain",n:"Cerebro",r:"Memoria del estudio",s:brainLeft?"Me faltan "+brainLeft+" respuesta"+(brainLeft>1?"s":""):"Te conozco al 100%",h:"#cerebro",c:"#8a5cf6",i:"brain",wait:bp<50},
+  {k:"prod",n:"Productora",r:"Agenda de rodajes · IA en la fase 2",s:nxt?(isF(nxt)?"Sesión ":"Rodaje ")+when+": "+nxt.title:"Sin rodajes a la vista",h:nxt?"#proyectos/"+encodeURIComponent(nxt.id):"#ideas",c:"#f59e0b",i:"film",wait:dd<=2,urg:dd<=1},
   {k:"mont",n:"Montador",r:"Plan de montaje",s:"Llega en la fase 3",c:"#e2457f",i:"cut",soon:1}];
 }
 function vOficina(){
@@ -549,7 +585,7 @@ function vOficina(){
  D.map((d,i)=>[d,i]).sort((a,b)=>(pos[a[1]][0]+pos[a[1]][1])-(pos[b[1]][0]+pos[b[1]][1])).forEach(([d,i])=>{const[x,y]=pos[i];const[bx,by]=P(x+1,y+.5,1.6);
   const attrs=`class="desk" data-go="${d.h||""}" data-soon="${d.soon?1:""}" tabindex="0" role="link" aria-label="${esc(d.n+": "+d.s)}"`;
   deskSVG+=`<g ${attrs}>${rug(x-.6,y-.6,3.6,3.2,d.c+"18")}${box(x,y,2.4,1.2,.9,"#fffaf3","#e8dccb","#d9cab5")}${box(x+.8,y+.1,.9,.12,.55,"#2b2b33","#1c1c22","#26262d",.9)}${person(x+1.2,y+1.9,d.soon?"#bdb3a6":d.c)}</g>`;
-  bubs+=`<g ${attrs.replace('tabindex="0"','tabindex="-1" aria-hidden="true"')}><g class="bub"><rect x="${bx-66}" y="${by-62}" width="132" height="40" rx="12" fill="#fff" stroke="${d.wait?d.c:"rgba(0,0,0,.06)"}" stroke-width="${d.wait?2:1}"/><text x="${bx-56}" y="${by-45}" font-size="12" font-weight="700" fill="#1c1813">${esc(d.n)}</text><text x="${bx-56}" y="${by-30}" font-size="9.5" fill="#81776b">${esc(d.s.length>26?d.s.slice(0,25)+"…":d.s)}</text><circle cx="${bx+54}" cy="${by-50}" r="4" fill="${d.soon?"#cfc6ba":d.wait?d.c:"#1f9d6b"}"/><path d="M${bx-6} ${by-22}l6 7 6-7z" fill="#fff"/></g></g>`});
+  bubs+=`<g ${attrs.replace('tabindex="0"','tabindex="-1" aria-hidden="true"')}><g class="bub"><rect x="${bx-80}" y="${by-62}" width="160" height="40" rx="12" fill="#fff" stroke="${d.wait?d.c:"rgba(0,0,0,.06)"}" stroke-width="${d.wait?2:1}"/><text x="${bx-70}" y="${by-45}" font-size="12" font-weight="700" fill="#1c1813">${esc(d.n)}</text><text x="${bx-70}" y="${by-30}" font-size="9.5" fill="#81776b">${esc(d.s.length>28?d.s.slice(0,27)+"…":d.s)}</text>${d.urg?`<circle class="pulse" cx="${bx+68}" cy="${by-50}" r="4" fill="${d.c}"/>`:""}<circle cx="${bx+68}" cy="${by-50}" r="4" fill="${d.soon?"#cfc6ba":d.wait?d.c:"#1f9d6b"}"/><path d="M${bx-6} ${by-22}l6 7 6-7z" fill="#fff"/></g></g>`});
  const [w1,w2,w3,w4]=[P(0,0),P(16,0),P(16,12),P(0,12)];
  const scene=`<svg class="of" viewBox="0 0 1000 650" role="img" aria-label="Oficina de Huertas OS con un puesto por sección">
   <defs><linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e6d3"/><stop offset="1" stop-color="#e9d8c0"/></linearGradient></defs>
@@ -679,14 +715,27 @@ function vFin(){
   </div>
  </div>`;
 }
+function growthCard(){
+ const G=growth(),pts=S.snaps.slice().sort((a,b)=>a.at-b.at).map(x=>({t:x.at,v:Object.values(x.v).reduce((s,y)=>s+y,0)}));
+ if(!G)return`<div class="card" style="margin-top:14px"><div class="k">Crecimiento</div><p class="mu sm" style="margin:6px 0 0">Cada semana guardo una foto de tus visitas. A partir de la semana que viene verás cuánto crece cada vídeo y cuál es el vídeo de la semana.</p></div>`;
+ const tv=ytTotal();if(!pts.length||pts[pts.length-1].v!==tv)pts.push({t:Date.now(),v:tv});
+ const mn=Math.min(...pts.map(x=>x.v)),mx=Math.max(...pts.map(x=>x.v)),W=300,H=70,n=pts.length;
+ const xy=pts.map((x,i)=>[(n<2?W/2:i/(n-1)*W),H-6-((x.v-mn)/Math.max(1,mx-mn))*(H-14)]);
+ const line=xy.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
+ return`<div class="grid g2" style="margin-top:14px"><div class="card"><div class="row"><div class="k">Crecimiento</div><span class="sp"></span><span class="mu sm">últimos ${G.days} días</span></div>
+  <div class="row" style="align-items:baseline;gap:8px;margin:6px 0 4px"><b style="font-size:30px;letter-spacing:-.04em;color:var(--ok)">+${kfmt(G.tot)}</b><span class="mu sm">visualizaciones nuevas</span></div>
+  ${n>1?`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Visualizaciones totales por semana"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f9d6b" stop-opacity=".25"/><stop offset="1" stop-color="#1f9d6b" stop-opacity="0"/></linearGradient></defs><polygon points="0,${H} ${line} ${W},${H}" fill="url(#gg)"/><polyline points="${line}" fill="none" stroke="#1f9d6b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${xy.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="#1f9d6b"/>`).join("")}</svg><div class="mu sm">${pts.length} semanas medidas</div>`:""}</div>
+  ${G.best?`<a class="card" href="#proyectos/${encodeURIComponent(G.best.p.id)}" style="display:flex;gap:12px;align-items:center"><span class="th w" style="background-image:url('${esc(cover(G.best.p))}')"></span><div><div class="k">Vídeo de la semana</div><b style="display:block;margin-top:2px">${esc(G.best.p.title)}</b><span class="mu sm">+${kfmt(G.best.d)} visualizaciones · ${esc(G.best.p.artist||"")}</span></div></a>`:`<div class="card"><div class="k">Vídeo de la semana</div><p class="mu sm" style="margin:6px 0 0">Esta semana ningún vídeo ha sumado visitas todavía.</p></div>`}</div>`;
+}
 function vStats(){
  const L=act().filter(p=>p.rec&&yid(p.yt)).map(p=>({p,s:S.yt[yid(p.yt)]})).sort((a,b)=>((b.s&&b.s.v)||0)-((a.s&&a.s.v)||0));
  const ig=S.os.ig||{},tv=ytTotal(),tl=Object.values(S.yt).reduce((s,x)=>s+(x.l||0),0),tig=Object.values(ig).reduce((s,v)=>s+(+v||0),0);
- const mx=Math.max(1,...L.map(x=>(x.s&&x.s.v)||0));
+ const mx=Math.max(1,...L.map(x=>(x.s&&x.s.v)||0)),G=growth();
  return`${S.ytErr?`<div class="card" style="border-color:var(--acc);margin-bottom:14px"><b>No puedo leer YouTube</b><p class="mu sm" style="margin:4px 0 0">${esc(S.ytErr)}</p></div>`:""}
  <div class="tiles"><div class="tile"><div class="k">Visualizaciones</div><b>${tv?kfmt(tv):S.ytBusy?"…":"—"}</b><span class="mu sm">en YouTube</span></div><div class="tile"><div class="k">Me gusta</div><b>${tl?kfmt(tl):"—"}</b><span class="mu sm">en YouTube</span></div><div class="tile"><div class="k">Vídeos</div><b>${L.length}</b><span class="mu sm">con enlace de YouTube</span></div><div class="tile"><div class="k">Instagram</div><b>${tig?kfmt(tig):"—"}</b><span class="mu sm">reproducciones apuntadas</span></div></div>
+ ${growthCard()}
  <div class="sec"><h2>Por vídeo</h2><span class="mu sm">ordenado por visualizaciones</span></div>
- <div class="card">${L.length?L.map(({p,s},i)=>`<div class="li"><span class="mu sm" style="width:18px;text-align:right">${i+1}</span><a class="th w" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer" style="background-image:url('${esc(cover(p))}')" aria-label="Ver en YouTube"></a><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${artLinks(p)}${p.pub?" · "+fmt(p.pub):""}</div><div class="mbar" style="margin-top:6px;width:${((s&&s.v)||0)/mx*100}%;opacity:.8"></div></div><div style="text-align:right"><b>${s?kfmt(s.v):"…"}</b><div class="m">${s?kfmt(s.l)+" ♥":""}</div><button class="chip" style="margin-top:4px;border:0" data-ig="${esc(p.id)}">IG ${ig[p.id]?kfmt(+ig[p.id]):"+"}</button></div></div>`).join(""):`<div class="empty">Cuando tus trabajos entregados tengan enlace de YouTube, aquí verás cómo funciona cada uno.</div>`}</div>
+ <div class="card">${L.length?L.map(({p,s},i)=>`<div class="li"><span class="mu sm" style="width:18px;text-align:right">${i+1}</span><a class="th w" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer" style="background-image:url('${esc(cover(p))}')" aria-label="Ver en YouTube"></a><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${artLinks(p)}${p.pub?" · "+fmt(p.pub):""}</div><div class="mbar" style="margin-top:6px;width:${((s&&s.v)||0)/mx*100}%;opacity:.8"></div></div><div style="text-align:right"><b>${s?kfmt(s.v):"…"}</b>${G&&G.d[yid(p.yt)]?`<div class="m" style="color:var(--ok);font-weight:700">+${kfmt(G.d[yid(p.yt)])}</div>`:""}<div class="m">${s?kfmt(s.l)+" ♥":""}</div><button class="chip" style="margin-top:4px;border:0" data-ig="${esc(p.id)}">IG ${ig[p.id]?kfmt(+ig[p.id]):"+"}</button></div></div>`).join(""):`<div class="empty">Cuando tus trabajos entregados tengan enlace de YouTube, aquí verás cómo funciona cada uno.</div>`}</div>
  <p class="mu sm">Las cifras de Instagram las apuntas tú (botón IG de cada vídeo): Instagram no deja leerlas automáticamente sin una cuenta de empresa y una app aprobada por Meta.</p>`;
 }
 
@@ -747,6 +796,7 @@ document.addEventListener("click",e=>{
  if(b=t.closest("[data-back]")){e.preventDefault();history.back();return}
  if(b=t.closest("[data-pjk]")){pjK=b.dataset.pjk;render(0);return}
  if(b=t.closest("[data-pjy]")){pjY=b.dataset.pjy;render(0);return}
+ if(t.closest("[data-revok]")){osSave({revDone:wkKey()});render(0);toast("Hasta el lunes que viene");return}
  if(b=t.closest("[data-finy]")){finY=+b.dataset.finy;render(0);return}
  if(t.closest("[data-goal]")){const v=prompt("¿Cuánto quieres ingresar al mes? (€)",goalMonth());if(v&&+v>0){osSave({goalMonth:Math.round(+v)});render(0)}return}
  if(b=t.closest("[data-ig]")){const id=b.dataset.ig,ig=Object.assign({},S.os.ig||{}),v=prompt("Reproducciones en Instagram de este vídeo",ig[id]||"");if(v===null)return;const n=Math.round(+String(v).replace(/\D/g,""));if(n>0)ig[id]=n;else delete ig[id];osSave({ig});render(0);return}
@@ -782,6 +832,7 @@ document.addEventListener("change",e=>{const t=e.target;
   be.hf.onSnapshot(s=>{const d=s.exists?s.data()||{}:{};S.ex=d.extra&&typeof d.extra==="object"?d.extra:{};go("hf")},()=>go("hf"));
   be.os.onSnapshot(s=>{S.os=s.exists?s.data()||{}:{};go("os")},()=>go("os"));
   be.ideas.onSnapshot(s=>{S.ideas=s.docs.map(d=>Object.assign({id:d.id},d.data()));go("ideas")},()=>go("ideas"));
+  be.ytsnap.onSnapshot(s=>{S.snaps=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x&&x.v&&x.at);const f=!S.snapReady;S.snapReady=1;if(f)ytSnap();if(S.ready)soft()},()=>{S.snapReady=1});
   be.refs.onSnapshot(s=>{S.refs=s.docs.map(d=>Object.assign({id:d.id},d.data()));const bd=$("#brd");if(bd)boardPaint(bd.dataset.idea);if(pv)pvShow();if(S.ready&&route().v==="ideas")soft()},()=>{});
  }catch(e){$("#app").innerHTML=`<div id="load">No se pudo arrancar: ${esc(e.message||e)}</div>`}
 })();
