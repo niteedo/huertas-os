@@ -156,6 +156,11 @@ em.s,.serif{font-family:var(--serif);font-style:italic;font-weight:500;letter-sp
 table.mt tbody tr[data-fm]{cursor:pointer}
 table.mt tbody tr[data-fm]:hover td{background:rgba(255,91,46,.05)}
 table.mt td.cv{color:var(--mu);width:14px;padding-left:0}
+a.pl-n{color:inherit;text-decoration:underline;text-decoration-color:rgba(28,24,19,.25);text-underline-offset:2px}
+a.pl-n:hover{color:var(--acc);text-decoration-color:currentColor}
+.av{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:italic 500 40px/1 var(--serif);box-shadow:0 14px 30px -14px rgba(40,25,10,.6);flex:none}
+.cl-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--ln)}.cl-row:first-child{border-top:0}
+.cl-row .av{width:40px;height:40px;font-size:19px;box-shadow:none}
 /* oficina */
 .ofw{overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.ofw::-webkit-scrollbar{display:none}
 .of{display:block;min-width:760px;width:100%;height:auto}
@@ -367,7 +372,13 @@ function render(fresh){
  after(r.v);
 }
 let sT;function soft(){clearTimeout(sT);sT=setTimeout(()=>{const a=document.activeElement;if(a&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)&&$("#app").contains(a))return;render(0)},80)}
-addEventListener("hashchange",()=>render(1));
+const HS=[location.hash||"#inicio"];
+addEventListener("hashchange",()=>{const h=location.hash||"#inicio";if(HS.length>1&&HS[HS.length-2]===h)HS.pop();else if(HS[HS.length-1]!==h)HS.push(h);render(1)});
+function hLabel(h){const[v,a]=h.slice(1).split("/");if(v==="numeros")return a==="stats"?"Estadísticas":a==="clientes"?"Mis clientes":"Mis finanzas";
+ if(v==="proyectos"){if(!a)return"Proyectos";const d=decodeURIComponent(a);if(d[0]==="@")return d.slice(1);const p=S.jobs.find(x=>x.id===d);return p?p.title:"Proyecto"}
+ if(v==="ideas")return"Ideas";const t=TABS.find(x=>x[0]===v);return t?t[1]:"Inicio"}
+function backLink(def){const prev=HS.length>1?HS[HS.length-2]:def;return`<a class="back" href="${esc(prev)}"${HS.length>1?" data-back":""}>${I("back",18)}${esc(hLabel(prev))}</a>`}
+const pLink=n=>n?`<a class="pl-n" href="#proyectos/${encodeURIComponent("@"+n)}">${esc(n)}</a>`:"";
 
 /* ---------- intro ---------- */
 function intro(){
@@ -503,7 +514,7 @@ function jobModal(x){
   const ni=Object.assign({},S.ideas.find(i=>i.id===x.id)||x,{status:"hecha",jobId:id});ideaSave(ni);render(0);
   $("#sheet").innerHTML=`<div class="done"><div class="ok">✓</div><h2 style="font-size:22px">Trabajo creado</h2><p class="mu sm" style="margin:0">«${esc(job.title)}» ya está en Huertas Films, en Pendientes. La idea queda marcada como hecha y su tablero se conserva aquí.</p><a class="btn pri" href="${HF}#f-${id}" target="_blank" rel="noopener">${I("ext",16)}Abrir en Huertas Films</a><button class="btn" data-close>Cerrar</button></div>`};
 }
-function closeMod(){$("#mod").classList.remove("open");if(/^#ideas\/[a-z0-9]{6,}$/.test(location.hash)&&!["#ideas/todas"].includes(location.hash)&&!IST.some(s=>location.hash==="#ideas/"+s[0]))history.replaceState(null,"","#ideas")}
+function closeMod(){$("#mod").classList.remove("open");if(/^#ideas\/./.test(location.hash)&&!IST.some(s=>location.hash==="#ideas/"+s[0])&&location.hash!=="#ideas/todas")HS[HS.length-1]="#ideas";if(/^#ideas\/[a-z0-9]{6,}$/.test(location.hash)&&!["#ideas/todas"].includes(location.hash)&&!IST.some(s=>location.hash==="#ideas/"+s[0]))history.replaceState(null,"","#ideas")}
 
 /* ---------- OFICINA ---------- */
 function desks(){
@@ -553,11 +564,10 @@ function vOficina(){
 
 /* ---------- PROYECTOS (realizados, solo lectura) ---------- */
 const jdate=p=>p.pub||p.shoot||p.paidOn||"";
-let pjK="todos",pjY="",pjQ="",pjBack="";
+let pjK="todos",pjY="",pjQ="";
 const nrm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 function vProyectos(a){
- if(a)return vProyecto(a);
- pjBack="";
+ if(a)return decodeURIComponent(a)[0]==="@"?vPersona(decodeURIComponent(a).slice(1)):vProyecto(a);
  const all=pjAll();
  const ys=[...new Set(all.map(p=>jdate(p).slice(0,4)).filter(Boolean))].sort().reverse();
  const L=pjFilter(all);
@@ -569,20 +579,19 @@ function vProyectos(a){
 }
 const pjAll=()=>act().filter(p=>p.rec).sort((x,y)=>jdate(y).localeCompare(jdate(x)));
 function pjFilter(all){const q=nrm(pjQ).trim();return all.filter(p=>(pjK==="todos"||(pjK==="foto")===isF(p))&&(!pjY||jdate(p).startsWith(pjY))&&(!q||q.split(/\s+/).every(w=>nrm([p.title,p.artist,p.client,p.payer,p.place,p.desc].join(" ")).includes(w))))}
-function pjGrid(L){return L.length?`<div class="pjs stag" style="margin-top:10px">${L.map(p=>{const c=cover(p),v=S.yt[yid(p.yt)];return`<a class="pj" href="#proyectos/${encodeURIComponent(p.id)}"><div class="cv" style="background-image:${c?`url('${esc(c)}')`:grad(p.title)}"><i>${isF(p)?"Foto":"Vídeo"}</i>${v&&v.v?`<u>${kfmt(v.v)} ▶</u>`:""}</div><b>${esc(p.title)}</b><span>${esc(who(p))}${jdate(p)?" · "+fmt(jdate(p)):""}</span></a>`}).join("")}</div>`:`<div class="card empty" style="margin-top:10px">No hay proyectos con estos filtros.</div>`}
+function pjGrid(L){return L.length?`<div class="pjs stag" style="margin-top:10px">${L.map(p=>{const c=cover(p),v=S.yt[yid(p.yt)];const h="#proyectos/"+encodeURIComponent(p.id);return`<div class="pj"><a href="${h}" class="cv" style="display:block;background-image:${c?`url('${esc(c)}')`:grad(p.title)}" aria-label="${esc(p.title)}"><i>${isF(p)?"Foto":"Vídeo"}</i>${v&&v.v?`<u>${kfmt(v.v)} ▶</u>`:""}</a><a href="${h}"><b>${esc(p.title)}</b></a><span>${pLink(p.artist||who(p))}${jdate(p)?" · "+fmt(jdate(p)):""}</span></div>`}).join("")}</div>`:`<div class="card empty" style="margin-top:10px">No hay proyectos con estos filtros.</div>`}
 function vProyecto(id){
  const p=act().find(x=>x.id===decodeURIComponent(id));
- const back=pjBack||"#proyectos",bl=back.startsWith("#numeros")?"Mis finanzas":"Proyectos";
- if(!p)return`<a class="back" href="${back}">${I("back",18)}${bl}</a><div class="card empty">No encuentro este proyecto. Puede que se haya borrado en Huertas Films.</div>`;
+ if(!p)return`${backLink("#proyectos")}<div class="card empty">No encuentro este proyecto. Puede que se haya borrado en Huertas Films.</div>`;
  const c=cover(p),y=yid(p.yt),v=S.yt[y],ig=(S.os.ig||{})[p.id],pr=+p.price||0,g=got(p);
  const xs=exp().filter(x=>x.job===p.id),xg=xs.reduce((t,x)=>t+(+x.amount||0),0);
  const idea=S.ideas.find(i=>i.jobId===p.id),rf=idea?refsOf(idea.id):[];
- const rows=[["Estado",stage(p)],[isF(p)?"Cliente":"Artista",esc(p.artist)],["Cliente",!isF(p)&&p.client&&p.client!==p.artist?esc(p.client):""],["Quién paga",p.payer?esc(p.payer):""],["Publicado",fmt(p.pub)],[isF(p)?"Sesión":"Rodaje",fmt(p.shoot)+(p.time?", "+esc(p.time):"")],["Localización",esc(p.place)],["Colaboradores",esc(p.col)],
+ const rows=[["Estado",stage(p)],[isF(p)?"Cliente":"Artista",pLink(p.artist)],["Cliente",!isF(p)&&p.client&&p.client!==p.artist?pLink(p.client):""],["Quién paga",p.payer&&p.payer!==p.artist&&p.payer!==p.client?pLink(p.payer):""],["Publicado",fmt(p.pub)],[isF(p)?"Sesión":"Rodaje",fmt(p.shoot)+(p.time?", "+esc(p.time):"")],["Localización",esc(p.place)],["Colaboradores",esc(p.col)],
   ["Importe",pr?eur(pr):""],["Cobrado",pr?(p.paid?"Todo"+(p.paidOn?" · "+fmt(p.paidOn):""):g?eur(g)+" · faltan "+eur(pr-g):"Pendiente"):""],["Gastos",xg?eur(xg):""],["Beneficio",pr&&xg?eur(pr-xg):""]].filter(r=>String(r[1]).trim());
- return`<a class="back" href="${back}">${I("back",18)}${bl}</a>
+ return`${backLink("#proyectos")}
  <div class="grid g2">
   <div>${c||y?`<${p.yt?`a href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer"`:"div"} class="hero${isF(p)?" f":""}" style="background-image:url('${esc(c)}')">${y?`<span class="pl">${I("play",26)}</span>`:""}</${p.yt?"a":"div"}>`:`<div class="hero" style="background:${grad(p.title)}"></div>`}
-   <div class="k" style="margin-top:16px">${isF(p)?"Fotografía":"Vídeo"}${jdate(p)?" · "+fmt(jdate(p)):""}</div><h1 style="font-size:30px;font-weight:800;margin-top:4px">${esc(p.title)}</h1><p class="mu" style="margin:4px 0 0">${esc(who(p))}</p>
+   <div class="k" style="margin-top:16px">${isF(p)?"Fotografía":"Vídeo"}${jdate(p)?" · "+fmt(jdate(p)):""}</div><h1 style="font-size:30px;font-weight:800;margin-top:4px">${esc(p.title)}</h1><p class="mu" style="margin:4px 0 0">${pLink(p.artist||who(p))}</p>
    ${p.desc?`<p style="white-space:pre-line;margin:14px 0 0">${esc(p.desc)}</p>`:""}
    <div class="chips" style="margin-top:14px;flex-wrap:wrap">${p.yt?`<a class="chip" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer">${I("ext",14)}${isF(p)?"Abrir galería":y?"Ver en YouTube":"Abrir enlace"}</a>`:""}<a class="chip" href="${jobUrl(p)}" target="_blank" rel="noopener">${I("ext",14)}Abrir en Huertas Films</a></div>
   </div>
@@ -593,6 +602,25 @@ function vProyecto(id){
    ${idea?`<a class="card" href="#ideas/${esc(idea.id)}" style="display:block"><div class="k">Nació de una idea</div><div style="font:italic 500 19px/1.2 var(--serif);margin:6px 0">${esc(idea.title)}</div>${rf.length?`<div class="thumbs">${rf.slice(0,5).map(r=>`<i style="background-image:url('${esc(r.t)}')"></i>`).join("")}</div>`:""}</a>`:""}
   </div>
  </div>`;
+}
+const has=(p,n)=>{const k=nrm(n).trim();return[p.artist,p.client,p.payer].some(x=>x&&nrm(x).trim()===k)};
+function vPersona(n){
+ const L=act().filter(p=>has(p,n)).sort((x,y)=>jdate(y).localeCompare(jdate(x))),R=L.filter(p=>p.rec),P=L.filter(p=>!p.rec);
+ const nv=R.filter(p=>!isF(p)).length,nf=R.length-nv,first=L.map(jdate).filter(Boolean).sort()[0];
+ const mine=L.filter(p=>nrm(who(p)).trim()===nrm(n).trim()),cob=mine.reduce((s,p)=>s+got(p),0),pend=L.filter(p=>p.rec&&+p.price>0&&!p.paid&&(nrm(who(p))===nrm(n))).reduce((s,p)=>s+(+p.price-got(p)),0);
+ const views=R.reduce((s,p)=>s+((S.yt[yid(p.yt)]||{}).v||0),0),pre=PAL[hash(n)%PAL.length];
+ const ideas=S.ideas.filter(i=>nrm(i.title+" "+(i.notes||"")).includes(nrm(n))&&i.status!=="hecha");
+ return`${backLink("#proyectos")}
+ <header class="row" style="gap:16px;margin:4px 0 18px"><span class="av" style="background:linear-gradient(150deg,${pre[0]},${pre[1]})">${esc((n.trim()[0]||"?").toUpperCase())}</span><div><div class="k">${nf&&!nv?"Cliente":nv&&!nf?"Artista":"Artista y cliente"}</div><h1 style="font-size:30px;font-weight:800">${esc(n)}</h1><p class="mu sm" style="margin:4px 0 0">${[nv?nv+" vídeo"+(nv>1?"s":""):"",nf?nf+" sesi"+(nf>1?"ones":"ón"):"",P.length?P.length+" en marcha":""].filter(Boolean).join(" · ")||"Sin trabajos"}${first?" · desde "+MES[pd(first).getMonth()]+" de "+pd(first).getFullYear():""}</p></div></header>
+ <div class="tiles"><div class="tile"><div class="k">Trabajos</div><b>${L.length}</b></div><div class="tile"><div class="k">Te ha pagado</div><b>${cob?eur(cob):"—"}</b></div><div class="tile"><div class="k">Pendiente</div><b>${pend?eur(pend):"—"}</b></div><div class="tile"><div class="k">Visitas</div><b>${views?kfmt(views):"—"}</b></div></div>
+ ${P.length?`<div class="sec"><h2>En marcha</h2></div><div class="card" style="padding:6px 16px">${P.map(p=>`<a class="li" href="#proyectos/${encodeURIComponent(p.id)}"><span class="th" style="background-image:${cover(p)?`url('${esc(cover(p))}')`:grad(p.title)}"></span><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${esc(stage(p))}${p.shoot?" · "+fmt(p.shoot):""}</div></div><span class="mu">${I("chev",16)}</span></a>`).join("")}</div>`:""}
+ <div class="sec"><h2>Realizados</h2><span class="mu sm">${R.length}</span></div>${pjGrid(R)}
+ ${ideas.length?`<div class="sec"><h2>Ideas para ${esc(n)}</h2></div><div class="card" style="padding:6px 16px">${ideas.map(i=>`<a class="li" href="#ideas/${esc(i.id)}"><div style="flex:1"><div class="t">${esc(i.title)}</div><div class="m">${esc(ist(i.status)[1])}</div></div><span class="mu">${I("chev",16)}</span></a>`).join("")}</div>`:""}`;
+}
+function vClientes(){
+ const Y=finY,m={};act().filter(p=>pdate(p).startsWith(String(Y))&&got(p)>0).forEach(p=>{const k=who(p)||"Sin nombre";(m[k]=m[k]||{n:k,v:0,c:0}).v+=got(p);m[k].c++});
+ const L=Object.values(m).sort((a,b)=>b.v-a.v),tot=L.reduce((s,x)=>s+x.v,0);
+ return`<div class="row" style="margin-bottom:10px"><b>Ingresos por cliente · ${Y}</b><span class="sp"></span><span class="mu sm">${eur(tot)}</span></div><div class="card" style="padding:6px 16px">${L.length?L.map(x=>{const c=PAL[hash(x.n)%PAL.length];return`<a class="cl-row" href="#proyectos/${encodeURIComponent("@"+x.n)}"><span class="av" style="background:linear-gradient(150deg,${c[0]},${c[1]})">${esc(x.n[0].toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(x.n)}</b><div class="mu sm">${x.c} trabajo${x.c>1?"s":""} cobrado${x.c>1?"s":""}</div></div><div style="text-align:right"><b>${eur(x.v)}</b><div class="mu sm">${Math.round(x.v/(tot||1)*100)}%</div></div><span class="mu">${I("chev",16)}</span></a>`}).join(""):`<div class="empty">Sin cobros este año.</div>`}</div>`;
 }
 function monthModal(Y,m){
  const k=Y+"-"+pad(m+1),ps=act().filter(p=>pdate(p).startsWith(k)&&got(p)>0).sort((a,b)=>pdate(a).localeCompare(pdate(b)));
@@ -607,9 +635,9 @@ function monthModal(Y,m){
 /* ---------- NÚMEROS ---------- */
 function incomeMonth(y,m){return act().reduce((s,p)=>{const d=pdate(p);return d.startsWith(y+"-"+pad(m+1))?s+got(p):s},0)}
 function vNumeros(a){
- return`<header class="hd"><div class="k">Números</div><h1>${a==="stats"?"Mis <em class=\"s\">estadísticas</em>":"Mis <em class=\"s\">finanzas</em>"}</h1></header>
- <div class="seg" style="margin-bottom:16px"><a href="#numeros" class="${a!=="stats"?"on":""}">Finanzas</a><a href="#numeros/stats" class="${a==="stats"?"on":""}">Estadísticas</a></div>
- ${a==="stats"?vStats():vFin()}`;
+ return`<header class="hd"><div class="k">Números</div><h1>Mis <em class="s">${a==="stats"?"estadísticas":a==="clientes"?"clientes":"finanzas"}</em></h1></header>
+ <div class="seg" style="margin-bottom:16px"><a href="#numeros" class="${!a?"on":""}">Finanzas</a><a href="#numeros/clientes" class="${a==="clientes"?"on":""}">Clientes</a><a href="#numeros/stats" class="${a==="stats"?"on":""}">Estadísticas</a></div>
+ ${a==="stats"?vStats():a==="clientes"?vClientes():vFin()}`;
 }
 let finY=new Date().getFullYear();
 function vFin(){
@@ -634,7 +662,7 @@ function vFin(){
   ${rows.map(r=>{const v=r.inc/gm,c=pcC(v);return`<tr class="${r.m===cm&&Y===now.getFullYear()?"cur":""}" style="${r.m>cm?"opacity:.4":""}" data-fm="${r.m}" tabindex="0" role="button" aria-label="Ver los trabajos de ${r.n}"><td>${r.n[0].toUpperCase()+r.n.slice(1)}</td><td class="r">${r.c}</td><td><div class="mbar" style="width:${(r.inc/mx*100).toFixed(1)}%"></div></td><td class="r">${eur(r.inc)}</td><td class="r">${r.m<=cm?`<span class="pc" style="background:${c[0]};color:${c[1]}">${Math.round(v*100)}%</span>`:""}</td><td class="r">${r.g?eur(r.g):""}</td><td class="r">${eur(r.net)}</td><td class="cv">${I("chev",14)}</td></tr>`}).join("")}
   </tbody><tfoot><tr><td>Total</td><td class="r">${nj}</td><td></td><td class="r">${eur(tot)}</td><td class="r">${Math.round(f*100)}%</td><td class="r">${eur(gas)}</td><td class="r">${eur(tot-gas)}</td><td></td></tr></tfoot></table></div></div>
   <div class="grid" style="align-content:start">
-   <div class="card"><div class="k">Ingresos por cliente</div>${top.length?`<div class="row" style="gap:16px;margin-top:10px"><div class="ring" style="width:120px;height:120px"><svg viewBox="0 0 120 120">${donut}</svg><b style="font-size:15px">${eur(tot)}<small>${cl.length} clientes</small></b></div><div class="legend" style="flex:1">${top.map((x,i)=>`<div><i style="background:${DC[i]}"></i><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x[0])}</span><b>${Math.round(x[1]/(tot||1)*100)}%</b></div>`).join("")}</div></div>`:`<div class="empty">Sin cobros este año.</div>`}</div>
+   <div class="card"><div class="row"><div class="k">Ingresos por cliente</div><span class="sp"></span>${cl.length>5?`<a class="mu sm" href="#numeros/clientes" style="font-weight:600;color:var(--acc)">Ver todos</a>`:""}</div>${top.length?`<div class="row" style="gap:16px;margin-top:10px"><div class="ring" style="width:120px;height:120px"><svg viewBox="0 0 120 120">${donut}</svg><b style="font-size:15px">${eur(tot)}<small>${cl.length} clientes</small></b></div><div class="legend" style="flex:1">${top.map((x,i)=>`<div><i style="background:${DC[i]}"></i><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x[0]==="Otros"&&i===5?"Otros":pLink(x[0])}</span><b>${Math.round(x[1]/(tot||1)*100)}%</b></div>`).join("")}</div></div>`:`<div class="empty">Sin cobros este año.</div>`}</div>
    <div class="card"><div class="k">Ingresos por mes</div>${chart}<p class="mu sm" style="margin:4px 0 0">Mejor mes: ${best.inc?best.n+" ("+eur(best.inc)+")":"—"}</p></div>
   </div>
  </div>`;
@@ -646,7 +674,7 @@ function vStats(){
  return`${S.ytErr?`<div class="card" style="border-color:var(--acc);margin-bottom:14px"><b>No puedo leer YouTube</b><p class="mu sm" style="margin:4px 0 0">${esc(S.ytErr)}</p></div>`:""}
  <div class="tiles"><div class="tile"><div class="k">Visualizaciones</div><b>${tv?kfmt(tv):S.ytBusy?"…":"—"}</b><span class="mu sm">en YouTube</span></div><div class="tile"><div class="k">Me gusta</div><b>${tl?kfmt(tl):"—"}</b><span class="mu sm">en YouTube</span></div><div class="tile"><div class="k">Vídeos</div><b>${L.length}</b><span class="mu sm">con enlace de YouTube</span></div><div class="tile"><div class="k">Instagram</div><b>${tig?kfmt(tig):"—"}</b><span class="mu sm">reproducciones apuntadas</span></div></div>
  <div class="sec"><h2>Por vídeo</h2><span class="mu sm">ordenado por visualizaciones</span></div>
- <div class="card">${L.length?L.map(({p,s},i)=>`<div class="li"><span class="mu sm" style="width:18px;text-align:right">${i+1}</span><a class="th w" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer" style="background-image:url('${esc(cover(p))}')" aria-label="Ver en YouTube"></a><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${esc(who(p))}${p.pub?" · "+fmt(p.pub):""}</div><div class="mbar" style="margin-top:6px;width:${((s&&s.v)||0)/mx*100}%;opacity:.8"></div></div><div style="text-align:right"><b>${s?kfmt(s.v):"…"}</b><div class="m">${s?kfmt(s.l)+" ♥":""}</div><button class="chip" style="margin-top:4px;border:0" data-ig="${esc(p.id)}">IG ${ig[p.id]?kfmt(+ig[p.id]):"+"}</button></div></div>`).join(""):`<div class="empty">Cuando tus trabajos entregados tengan enlace de YouTube, aquí verás cómo funciona cada uno.</div>`}</div>
+ <div class="card">${L.length?L.map(({p,s},i)=>`<div class="li"><span class="mu sm" style="width:18px;text-align:right">${i+1}</span><a class="th w" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer" style="background-image:url('${esc(cover(p))}')" aria-label="Ver en YouTube"></a><div style="flex:1;min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${pLink(p.artist||who(p))}${p.pub?" · "+fmt(p.pub):""}</div><div class="mbar" style="margin-top:6px;width:${((s&&s.v)||0)/mx*100}%;opacity:.8"></div></div><div style="text-align:right"><b>${s?kfmt(s.v):"…"}</b><div class="m">${s?kfmt(s.l)+" ♥":""}</div><button class="chip" style="margin-top:4px;border:0" data-ig="${esc(p.id)}">IG ${ig[p.id]?kfmt(+ig[p.id]):"+"}</button></div></div>`).join(""):`<div class="empty">Cuando tus trabajos entregados tengan enlace de YouTube, aquí verás cómo funciona cada uno.</div>`}</div>
  <p class="mu sm">Las cifras de Instagram las apuntas tú (botón IG de cada vídeo): Instagram no deja leerlas automáticamente sin una cuenta de empresa y una app aprobada por Meta.</p>`;
 }
 
@@ -703,7 +731,8 @@ document.addEventListener("click",e=>{
  if(t.closest("[data-close]")||t.id==="mod"){closeMod();return}
  if(b=t.closest(".desk")){if(b.dataset.soon){toast("Este puesto llega en una próxima fase");return}if(b.dataset.go)location.hash=b.dataset.go;return}
  if(b=t.closest("[data-fm]")){monthModal(finY,+b.dataset.fm);return}
- if(b=t.closest("[data-from]")){pjBack=b.dataset.from;$("#mod").classList.remove("open");return}
+ if(b=t.closest("[data-from]")){$("#mod").classList.remove("open");return}
+ if(b=t.closest("[data-back]")){e.preventDefault();history.back();return}
  if(b=t.closest("[data-pjk]")){pjK=b.dataset.pjk;render(0);return}
  if(b=t.closest("[data-pjy]")){pjY=b.dataset.pjy;render(0);return}
  if(b=t.closest("[data-finy]")){finY=+b.dataset.finy;render(0);return}
