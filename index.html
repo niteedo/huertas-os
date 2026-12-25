@@ -119,6 +119,23 @@ em.s,.serif{font-family:var(--serif);font-style:italic;font-weight:500;letter-sp
 .idc h3{font:500 21px/1.2 var(--serif);font-style:italic;letter-spacing:-.01em}
 .idc p{margin:0;font-size:14px;color:var(--mu);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .prog{display:flex;gap:4px}.prog span{flex:1;height:4px;border-radius:4px;background:rgba(28,24,19,.1)}.prog span.on{background:var(--acc)}
+.thumbs{display:flex;gap:5px}.thumbs i{width:46px;height:46px;border-radius:10px;background:#ddd center/cover;flex:none}.thumbs span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:10px;background:rgba(28,24,19,.06);font-size:12px;font-weight:700;color:var(--mu)}
+.board{columns:2;column-gap:8px}@media(min-width:520px){.board{columns:3}}
+.board button{display:block;width:100%;margin:0 0 8px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#e8e0d4;break-inside:avoid}
+.board img{display:block;width:100%;height:auto}
+.badd{display:flex;align-items:center;justify-content:center;gap:7px;border:1.5px dashed rgba(28,24,19,.22);border-radius:14px;padding:16px;font-weight:600;font-size:14px;color:var(--mu);cursor:pointer}
+.badd.busy{opacity:.6;pointer-events:none}
+#pv{position:fixed;inset:0;z-index:96;display:none;background:rgba(12,10,8,.94);touch-action:none}
+#pv.open{display:block}
+#pv .pvi{position:absolute;inset:calc(var(--safe-t) + 60px) 0 calc(var(--safe-b) + 70px)}
+#pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:filter .3s}
+#pv img.blur{filter:blur(6px)}
+#pv .pvb{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:0 14px}
+#pv .pvb.t{top:calc(var(--safe-t) + 12px)}#pv .pvb.b{bottom:calc(var(--safe-b) + 16px);justify-content:center}
+#pv .btn{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+#pv .n{color:rgba(255,255,255,.7);font-size:13px;font-weight:600}
+.done{display:grid;gap:12px;text-align:center;padding:10px 0}
+.done .ok{width:56px;height:56px;margin:0 auto;border-radius:50%;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center;font-size:28px}
 /* oficina */
 .ofw{overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.ofw::-webkit-scrollbar{display:none}
 .of{display:block;min-width:760px;width:100%;height:auto}
@@ -203,6 +220,7 @@ table.mt tfoot td{font-weight:800;border-top:2px solid var(--ink)}
 <div id="app"><div id="load">Cargando tu estudio…</div></div>
 <nav id="tabs" aria-label="Secciones"></nav>
 <div id="mod" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div id="pv" role="dialog" aria-modal="true" aria-label="Imagen del tablero"><div class="pvb t"><span class="n" id="pv-n"></span><span class="sp"></span><button class="btn s" id="pv-del">Borrar</button><button class="btn s" id="pv-x" aria-label="Cerrar">✕</button></div><div class="pvi"><img id="pv-img" alt=""></div><div class="pvb b"><button class="btn s" id="pv-p" aria-label="Anterior">‹</button><button class="btn s" id="pv-nx" aria-label="Siguiente">›</button></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="fb.js"></script>
@@ -231,7 +249,7 @@ const FXR=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let tT;function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("on"),2400)}
 
 /* ---------- datos (trabajos de Huertas Films: solo lectura) ---------- */
-const S={jobs:[],ex:{},os:{},ideas:[],be:null,ready:0,yt:{},ytErr:"",ytBusy:0};
+const S={jobs:[],ex:{},os:{},ideas:[],refs:[],be:null,ready:0,yt:{},ytErr:"",ytBusy:0};
 const act=()=>S.jobs.filter(p=>p&&!p.del);
 const isF=p=>p.kind==="foto";
 const got=p=>{const pr=+p.price||0;return p.paid?pr:Math.min(pr,Math.max(0,+p.pago||0))};
@@ -252,7 +270,29 @@ const goalYear=()=>+S.os.goalYear||30;
 const goalMonth=()=>+S.os.goalMonth||1000;
 function osSave(patch){Object.assign(S.os,patch);if(S.be)S.be.os.set(JSON.parse(JSON.stringify(S.os))).catch(()=>toast("No se pudo guardar"))}
 function ideaSave(o){if(!S.be)return;const i=S.ideas.findIndex(x=>x.id===o.id);if(i<0)S.ideas.push(o);else S.ideas[i]=o;S.be.ideas.doc(o.id).set(JSON.parse(JSON.stringify(o))).catch(()=>toast("No se pudo guardar la idea"))}
-function ideaDel(id){S.ideas=S.ideas.filter(x=>x.id!==id);if(S.be)S.be.ideas.doc(id).delete().catch(()=>{})}
+function ideaDel(id){S.ideas=S.ideas.filter(x=>x.id!==id);if(S.be){S.be.ideas.doc(id).delete().catch(()=>{});refsOf(id).forEach(r=>refDel(r.id))}}
+/* Tablero de referencias de cada idea */
+const refsOf=id=>S.refs.filter(r=>r.idea===id).sort((a,b)=>(a.at||0)-(b.at||0));
+function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res({d:c.toDataURL("image/jpeg",q),w:c.width,h:c.height})};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};im.src=u})}
+async function refAdd(idea,files){
+ files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|gif)$/i.test(f.name||""));if(!files.length||!S.be)return;
+ const lab=$("#b-add");if(lab){lab.classList.add("busy");lab.lastChild.textContent=" Subiendo…"}
+ let ok=0;
+ for(const f of files){try{const big=await shrink(f,1400,.75),sm=await shrink(f,360,.7),id="r"+uid();await S.be.refd.doc(id).set({idea,data:big.d});const m={idea,t:sm.d,w:big.w,h:big.h,at:Date.now()};S.refs.push(Object.assign({id},m));PVD[id]=big.d;await S.be.refs.doc(id).set(m);ok++;boardPaint(idea)}catch(e){toast("No se pudo subir una imagen")}}
+ if(ok)toast(ok===1?"Imagen añadida":ok+" imágenes añadidas");boardPaint(idea);
+}
+function refDel(id){S.refs=S.refs.filter(r=>r.id!==id);delete PVD[id];if(S.be){S.be.refs.doc(id).delete().catch(()=>{});S.be.refd.doc(id).delete().catch(()=>{})}}
+function boardPaint(idea){const b=$("#brd");if(!b||b.dataset.idea!==idea)return;const L=refsOf(idea);
+ b.innerHTML=L.length?`<div class="board">${L.map((r,i)=>`<button type="button" data-ref="${i}" aria-label="Ver imagen ${i+1}"><img src="${esc(r.t)}" alt="" loading="lazy"${r.w?` width="${r.w}" height="${r.h}"`:""}></button>`).join("")}</div>`:"";
+ const c=$("#b-cnt");if(c)c.textContent=L.length?L.length+(L.length>1?" imágenes":" imagen"):"vacío"}
+/* visor */
+const PVD={};let pv=null;
+function pvShow(){const L=refsOf(pv.idea);if(!L.length){pvClose();return}pv.i=Math.max(0,Math.min(pv.i,L.length-1));const r=L[pv.i],im=$("#pv-img");
+ $("#pv-n").textContent=(pv.i+1)+" de "+L.length;$("#pv-p").disabled=pv.i===0;$("#pv-nx").disabled=pv.i===L.length-1;const d=$("#pv-del");delete d.dataset.s;d.textContent="Borrar";
+ if(PVD[r.id]){im.src=PVD[r.id];im.classList.remove("blur")}else{im.src=r.t;im.classList.add("blur");S.be.refd.doc(r.id).get().then(x=>{if(x.exists){PVD[r.id]=x.data().data;if(pv&&refsOf(pv.idea)[pv.i]===r){im.src=PVD[r.id];im.classList.remove("blur")}}}).catch(()=>{})}}
+function pvOpen(idea,i){pv={idea,i};$("#pv").classList.add("open");pvShow()}
+function pvClose(){pv=null;$("#pv").classList.remove("open");$("#pv-img").removeAttribute("src")}
+function pvGo(d){if(!pv)return;pv.i+=d;pvShow()}
 
 /* ---------- YouTube ---------- */
 async function ytLoad(){
@@ -386,13 +426,13 @@ function vInicio(){
 /* ---------- IDEAS ---------- */
 function vIdeas(a){
  const f=["todas",...IST.map(x=>x[0])].includes(a)?a:"todas";
- if(a&&!["todas",...IST.map(x=>x[0])].includes(a))setTimeout(()=>{const x=S.ideas.find(i=>i.id===a);if(x)ideaModal(x)},0);
+ if(a&&!["todas",...IST.map(x=>x[0])].includes(a))setTimeout(()=>{const x=S.ideas.find(i=>i.id===a);if(x&&!$("#mod").classList.contains("open"))ideaModal(x)},0);
  const L=S.ideas.slice().sort((x,y)=>(y.at||0)-(x.at||0)).filter(x=>f==="todas"?x.status!=="hecha":x.status===f);
  const cnt=k=>S.ideas.filter(x=>k==="todas"?x.status!=="hecha":x.status===k).length;
  return`<header class="hd"><div class="k">Banco de ideas</div><h1>Mis <em class="s">ideas</em></h1><p>Lo que se te ocurre, lo que estás desarrollando y lo que está listo para grabar.</p></header>
  ${capture()}
  <div class="chips" style="margin:16px 0 12px">${[["todas","Activas"],...IST].map(x=>`<a class="chip${f===x[0]?" on":""}" href="#ideas/${x[0]}">${x[1]} · ${cnt(x[0])}</a>`).join("")}</div>
- ${L.length?`<div class="ideas stag">${L.map(x=>{const k=IST.findIndex(s=>s[0]===x.status);return`<article class="card idc" data-idea="${esc(x.id)}" tabindex="0"><div class="row"><span class="chip ${["o","b","l","g"][IDT.indexOf(x.type)]||""}">${esc(x.type||"Otro")}</span><span class="sp"></span><span class="mu sm">${x.due?"Para el "+fmt(x.due):fmt(dstr(new Date(x.at||Date.now())))}</span></div><h3>${esc(x.title)}</h3>${x.notes?`<p>${esc(x.notes)}</p>`:""}<div class="prog" title="${esc(ist(x.status)[1])}">${IST.map((s,i)=>`<span class="${i<=k?"on":""}"></span>`).join("")}</div><div class="mu sm">${esc(ist(x.status)[1])}</div></article>`}).join("")}</div>`:`<div class="card empty">${f==="todas"?"Aún no hay ideas. Escribe la primera arriba.":"No hay ideas en este estado."}</div>`}`;
+ ${L.length?`<div class="ideas stag">${L.map(x=>{const k=IST.findIndex(s=>s[0]===x.status);return`<article class="card idc" data-idea="${esc(x.id)}" tabindex="0"><div class="row"><span class="chip ${["o","b","l","g"][IDT.indexOf(x.type)]||""}">${esc(x.type||"Otro")}</span><span class="sp"></span><span class="mu sm">${x.due?"Para el "+fmt(x.due):fmt(dstr(new Date(x.at||Date.now())))}</span></div><h3>${esc(x.title)}</h3>${x.notes?`<p>${esc(x.notes)}</p>`:""}${(R=>R.length?`<div class="thumbs">${R.slice(0,R.length>5?4:5).map(r=>`<i style="background-image:url('${esc(r.t)}')"></i>`).join("")}${R.length>5?`<span>+${R.length-4}</span>`:""}</div>`:"")(refsOf(x.id))}<div class="prog" title="${esc(ist(x.status)[1])}">${IST.map((s,i)=>`<span class="${i<=k?"on":""}"></span>`).join("")}</div><div class="mu sm">${esc(ist(x.status)[1])}${x.jobId?" · ya es trabajo en Huertas Films":""}</div></article>`}).join("")}</div>`:`<div class="card empty">${f==="todas"?"Aún no hay ideas. Escribe la primera arriba.":"No hay ideas en este estado."}</div>`}`;
 }
 function ideaModal(x){
  const o=$("#mod");
@@ -405,11 +445,41 @@ function ideaModal(x){
   <label class="fl">Enlace de referencia<input name="ref" type="url" placeholder="https://" value="${esc(x.ref)}"></label>
   <label class="fl">Fecha objetivo<input name="due" type="date" value="${esc(x.due)}"></label>
   ${x.ref?`<a class="chip" href="${esc(x.ref)}" target="_blank" rel="noopener noreferrer">${I("ext",14)}Abrir referencia</a>`:""}
+  <div class="fl"><div class="row">Tablero<span class="mu" id="b-cnt" style="font-weight:400"></span></div><div id="brd" data-idea="${esc(x.id)}"></div><label class="badd" id="b-add">${I("plus",18)}<span> Añadir imágenes</span><input type="file" id="b-file" accept="image/*" multiple hidden></label><span class="mu" style="font-weight:400;font-size:12px">Capturas, fotos o referencias. En el ordenador también puedes pegarlas (Ctrl/Cmd + V).</span></div>
+  ${x.jobId?(j=>`<a class="btn" href="${HF}#f-${encodeURIComponent(x.jobId)}" target="_blank" rel="noopener">${I("ext",16)}${j?"Ver «"+esc(j.title)+"» en Huertas Films":"Ver el trabajo en Huertas Films"}</a>`)(S.jobs.find(p=>p.id===x.jobId)):`<button type="button" class="btn acc" id="id-job">${I("film",16)}Pasar a trabajo</button>`}
   <div class="row" style="margin-top:6px">${x.at?`<button type="button" class="btn" id="id-del" style="color:#c62828">Borrar</button>`:""}<span class="sp"></span><button class="btn pri" type="submit">Guardar</button></div>
  </form>`;
  o.classList.add("open");
  $("#idf").onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),n=Object.assign({},x);["title","type","status","notes","ref","due"].forEach(k=>n[k]=String(fd.get(k)||"").trim());if(!/^https?:\/\//i.test(n.ref))n.ref="";if(!n.title)return;n.at=n.at||Date.now();ideaSave(n);closeMod();toast("Idea guardada");render(0)};
+ boardPaint(x.id);
+ $("#b-file").onchange=e=>{refAdd(x.id,e.target.files);e.target.value=""};
+ const jb=$("#id-job");if(jb)jb.onclick=()=>{const fd=new FormData($("#idf")),n=Object.assign({},x);["title","type","status","notes","ref","due"].forEach(k=>n[k]=String(fd.get(k)||"").trim());if(!/^https?:\/\//i.test(n.ref))n.ref="";if(n.title)ideaSave(n);jobModal(n)};
  const d=$("#id-del");if(d)d.onclick=()=>{if(!d.dataset.s){d.dataset.s=1;d.textContent="¿Seguro? Pulsa otra vez";return}ideaDel(x.id);closeMod();toast("Idea borrada");render(0)};
+}
+function jobModal(x){
+ const foto=x.type==="Fotografía";
+ $("#sheet").innerHTML=`<div class="row" style="margin-bottom:6px"><h2 style="font-size:22px">Pasar a trabajo</h2><span class="sp"></span><button class="btn s" data-close aria-label="Cerrar">${I("x",16)}</button></div>
+ <p class="mu sm" style="margin:0 0 14px">Se creará en Huertas Films como pendiente, «${foto?"Falta la sesión":"Por grabar"}». Las notas de la idea pasan a la descripción. Lo demás lo completas allí cuando quieras.</p>
+ <form id="jf" class="grid" style="gap:12px">
+  <label class="fl">Título<input name="title" required value="${esc(x.title)}"></label>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><label class="fl">Tipo<select name="kind"><option value="">Vídeo</option><option value="foto"${foto?" selected":""}>Fotografía</option></select></label>
+  <label class="fl">Artista o cliente<input name="artist" required list="jf-names" autocomplete="off"></label></div>
+  <datalist id="jf-names">${[...new Set(act().map(p=>p.artist).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  <div class="grid" style="grid-template-columns:1.3fr 1fr;gap:10px"><label class="fl">Fecha de rodaje<input name="shoot" type="date" value="${esc(x.due)}"></label><label class="fl">Hora<input name="time" type="time"></label></div>
+  <label class="fl">Localización<input name="place"></label>
+  <label class="fl">Importe (opcional, €)<input name="price" inputmode="decimal" placeholder="0"></label>
+  <div class="row" style="margin-top:6px"><button type="button" class="btn" id="jf-back">Volver</button><span class="sp"></span><button class="btn pri" type="submit">Crear trabajo</button></div>
+ </form>`;
+ $("#jf-back").onclick=()=>ideaModal(S.ideas.find(i=>i.id===x.id)||x);
+ $("#jf").onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector("[type=submit]");if(b.disabled)return;b.disabled=true;b.textContent="Creando…";
+  const fd=new FormData(e.target),g=k=>String(fd.get(k)||"").trim(),kind=g("kind")==="foto"?"foto":"",artist=g("artist"),pr=(v=>parseFloat(v.includes(",")?v.replace(/\./g,"").replace(",","."):v)||0)(g("price").replace(/[^\d.,]/g,""));
+  const id="p"+Date.now().toString(36),n=Math.max(-1,...S.jobs.map(p=>+p.n).filter(v=>!isNaN(v)))+1;
+  const job={id,n,star:false,del:0,title:g("title")||x.title,artist,yt:"",pub:"",price:Math.round(pr*100)/100,shoot:g("shoot"),time:g("time"),place:g("place"),dl:"",col:"",desc:x.notes||"",role:"",files:"",paidOn:"",pago:0,due:"",client:kind?artist:"",kind,payer:"",shares:"",todo:"",paid:false,rec:false,stage:"rodaje",port:!kind};
+  if(kind)job.phport=true;
+  if(x.ref)job.desc=(job.desc?job.desc+"\n\n":"")+"Referencia: "+x.ref;
+  try{await S.be.jobs.doc(id).set(job)}catch(err){b.disabled=false;b.textContent="Crear trabajo";toast("No se pudo crear el trabajo");return}
+  const ni=Object.assign({},S.ideas.find(i=>i.id===x.id)||x,{status:"hecha",jobId:id});ideaSave(ni);render(0);
+  $("#sheet").innerHTML=`<div class="done"><div class="ok">✓</div><h2 style="font-size:22px">Trabajo creado</h2><p class="mu sm" style="margin:0">«${esc(job.title)}» ya está en Huertas Films, en Pendientes. La idea queda marcada como hecha y su tablero se conserva aquí.</p><a class="btn pri" href="${HF}#f-${id}" target="_blank" rel="noopener">${I("ext",16)}Abrir en Huertas Films</a><button class="btn" data-close>Cerrar</button></div>`};
 }
 function closeMod(){$("#mod").classList.remove("open");if(/^#ideas\/[a-z0-9]{6,}$/.test(location.hash)&&!["#ideas/todas"].includes(location.hash)&&!IST.some(s=>location.hash==="#ideas/"+s[0]))history.replaceState(null,"","#ideas")}
 
@@ -550,6 +620,10 @@ document.addEventListener("click",e=>{
  const t=e.target;let b;
  if(b=t.closest("[data-capt]")){capType=b.dataset.capt;document.querySelectorAll("[data-capt]").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-checked",x===b)});return}
  if(t.closest("#cap-go")){const ta=$("#cap-t"),v=ta.value.trim();if(!v){ta.focus();return}const[first,...rest]=v.split("\n");ideaSave({id:uid(),title:first.trim().slice(0,140),notes:rest.join("\n").trim(),type:capType,status:"idea",at:Date.now()});ta.value="";toast("Idea guardada");ta.blur();render(0);return}
+ if(b=t.closest("[data-ref]")){const bd=$("#brd");if(bd)pvOpen(bd.dataset.idea,+b.dataset.ref);return}
+ if(t.closest("#pv-x")){pvClose();return}
+ if(t.closest("#pv-p")){pvGo(-1);return}if(t.closest("#pv-nx")){pvGo(1);return}
+ if(b=t.closest("#pv-del")){if(!pv)return;if(!b.dataset.s){b.dataset.s=1;b.textContent="¿Seguro? Pulsa otra vez";return}const r=refsOf(pv.idea)[pv.i],idea=pv.idea;if(r){refDel(r.id);toast("Imagen borrada")}boardPaint(idea);pvShow();render(0);return}
  if(b=t.closest("[data-idea]")){const x=S.ideas.find(i=>i.id===b.dataset.idea);if(x)ideaModal(x);return}
  if(t.closest("[data-close]")||t.id==="mod"){closeMod();return}
  if(b=t.closest(".desk")){if(b.dataset.soon){toast("Este puesto llega en una próxima fase");return}if(b.dataset.go)location.hash=b.dataset.go;return}
@@ -560,10 +634,13 @@ document.addEventListener("click",e=>{
  if(b=t.closest("#out")){if(!b.dataset.s){b.dataset.s=1;b.textContent="¿Seguro? Pulsa otra vez";return}S.be.signOut().then(()=>{sessionStorage.clear();location.reload()});return}
 });
 document.addEventListener("keydown",e=>{
+ if(pv){if(e.key==="Escape")pvClose();else if(e.key==="ArrowLeft")pvGo(-1);else if(e.key==="ArrowRight")pvGo(1);return}
  if(e.key==="Escape"&&$("#mod").classList.contains("open"))closeMod();
  if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".desk,[data-idea]")){e.preventDefault();e.target.click()}
  if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)&&e.target.id==="cap-t")$("#cap-go").click();
 });
+document.addEventListener("paste",e=>{const bd=$("#brd");if(!bd||!$("#mod").classList.contains("open"))return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();refAdd(bd.dataset.idea,fs)}});
+{let sx=null,sy=0;const p=$("#pv");p.addEventListener("touchstart",e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});p.addEventListener("touchend",e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))pvGo(dx<0?1:-1);else if(dy>90)pvClose()})}
 let bT;
 document.addEventListener("input",e=>{const t=e.target;
  if(t.dataset.bk){const brain=Object.assign({},S.os.brain||{},{[t.dataset.bk]:t.value});S.os.brain=brain;clearTimeout(bT);bT=setTimeout(()=>osSave({brain}),600)}
@@ -584,6 +661,7 @@ document.addEventListener("change",e=>{const t=e.target;
   be.hf.onSnapshot(s=>{const d=s.exists?s.data()||{}:{};S.ex=d.extra&&typeof d.extra==="object"?d.extra:{};go("hf")},()=>go("hf"));
   be.os.onSnapshot(s=>{S.os=s.exists?s.data()||{}:{};go("os")},()=>go("os"));
   be.ideas.onSnapshot(s=>{S.ideas=s.docs.map(d=>Object.assign({id:d.id},d.data()));go("ideas")},()=>go("ideas"));
+  be.refs.onSnapshot(s=>{S.refs=s.docs.map(d=>Object.assign({id:d.id},d.data()));const bd=$("#brd");if(bd)boardPaint(bd.dataset.idea);if(pv)pvShow();if(S.ready&&route().v==="ideas")soft()},()=>{});
  }catch(e){$("#app").innerHTML=`<div id="load">No se pudo arrancar: ${esc(e.message||e)}</div>`}
 })();
 </script>

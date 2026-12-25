@@ -4,7 +4,7 @@ App nueva y aparte de Huertas Films (repo niteedo/huertas-films-app). Habla siem
 
 - Página única: `index.html` (CSS y JS dentro), `fb.js` (login y Firebase), `config.js` (configuración pública de Firebase y clave de YouTube restringida), `sw.js`, `manifest.webmanifest`, `icons/`.
 - Usa el MISMO proyecto de Firebase y la misma cuenta que Huertas Films.
-- REGLA DE ORO: los datos de Huertas Films (`data/users/{uid}/hf` y `data/users/{uid}/hf/jobs`) solo se LEEN, nunca se escriben ni se borran. Lo propio de Huertas OS va en `data/users/{uid}/os` (documento) y `data/users/{uid}/os/ideas` (colección).
+- REGLA DE ORO: los datos de Huertas Films (`data/users/{uid}/hf` y `data/users/{uid}/hf/jobs`) solo se LEEN, nunca se modifican ni se borran. Única excepción: «Pasar a trabajo» CREA un trabajo nuevo en `hf/jobs` con el mismo formato que el formulario de Huertas Films (id `p…`, `n`, `rec:false`, `stage:"rodaje"`, `kind:"foto"` o vacío, etc.). Lo propio de Huertas OS va en `data/users/{uid}/os` (documento) y sus colecciones `ideas`, `refs` (miniaturas del tablero) y `refd` (imagen grande).
 - NUNCA subas datos reales del usuario (clientes, importes, copias de seguridad, correos) al repositorio.
 - Commits con autor niteedo, sin línea `Co-Authored-By`.
 - Al publicar cambios, sube `VERSION` en `sw.js` (hos-1, hos-2…).

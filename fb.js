@@ -1,6 +1,6 @@
 /* Huertas OS: inicio de sesión y conexión con el mismo proyecto de Firebase que Huertas Films.
    Regla de oro: los trabajos (data/users/{uid}/hf/jobs) y los ajustes de Huertas Films (data/users/{uid}/hf)
-   solo se LEEN. Lo propio de Huertas OS se guarda aparte, en data/users/{uid}/os y su colección ideas. */
+   solo se LEEN. Única excepción: «Pasar a trabajo» CREA un trabajo nuevo (nunca modifica ni borra uno existente). Lo propio de Huertas OS se guarda aparte, en data/users/{uid}/os y su colección ideas. */
 (function () {
   "use strict";
   var SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
@@ -65,9 +65,11 @@
     return {
       uid: user.uid, email: user.email || "",
       hf: db.doc(root + "/hf"),                 /* solo lectura */
-      jobs: db.collection(root + "/hf/jobs"),   /* solo lectura */
+      jobs: db.collection(root + "/hf/jobs"),   /* lectura; solo se CREAN trabajos nuevos desde una idea, nunca se tocan los existentes */
       os: db.doc(root + "/os"),                 /* de Huertas OS */
       ideas: db.collection(root + "/os/ideas"), /* de Huertas OS */
+      refs: db.collection(root + "/os/refs"),   /* tablero de cada idea: miniaturas */
+      refd: db.collection(root + "/os/refd"),   /* tablero de cada idea: imagen grande */
       signOut: function () { return auth.signOut(); }
     };
   }
