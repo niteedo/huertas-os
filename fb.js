@@ -71,6 +71,7 @@
       refs: db.collection(root + "/os/refs"),   /* tablero de cada idea: miniaturas */
       refd: db.collection(root + "/os/refd"),   /* tablero de cada idea: imagen grande */
       ytsnap: db.collection(root + "/os/ytsnap"), /* foto semanal de las visitas de YouTube */
+      props: db.collection(root + "/os/props"),   /* propuestas de la productora (IA) */
       signOut: function () { return auth.signOut(); }
     };
   }

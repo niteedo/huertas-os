@@ -1,5 +1,5 @@
 /* Hace que Huertas OS abra sin conexión. Sube VERSION cuando publiques cambios. */
-const VERSION = "hos-6";
+const VERSION = "hos-7";
 const CORE = ["./", "index.html", "fb.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

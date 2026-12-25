@@ -161,6 +161,18 @@ a.pl-n:hover{color:var(--acc);text-decoration-color:currentColor}
 .av{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:italic 500 40px/1 var(--serif);box-shadow:0 14px 30px -14px rgba(40,25,10,.6);flex:none}
 .cl-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--ln)}.cl-row:first-child{border-top:0}
 .cl-row .av{width:40px;height:40px;font-size:19px;box-shadow:none}
+.pp h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:18px 0 6px;font-weight:700}
+.pp p{margin:0;white-space:pre-line}
+.pp ul{margin:0;padding-left:18px}.pp li{margin:3px 0}
+.pp .hook{font:italic 500 21px/1.3 var(--serif);padding:14px 16px;border-radius:16px;background:var(--accs);color:#9a3412;margin-top:6px}
+.scn{display:grid;gap:10px}.scn>div{padding:12px 14px;border-radius:14px;background:var(--solid);border:1px solid var(--ln)}
+.scn b{display:block;margin-bottom:3px}
+.scn ul{color:var(--mu);font-size:14px}
+.think{display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 10px;text-align:center}
+.think .orb{width:64px;height:64px;border-radius:50%;background:conic-gradient(from 0deg,var(--acc),var(--acc2),var(--lil),var(--acc));animation:spin 1.6s linear infinite;-webkit-mask:radial-gradient(circle,transparent 52%,#000 54%);mask:radial-gradient(circle,transparent 52%,#000 54%)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px}
+code.tk{display:block;padding:10px 12px;border-radius:12px;background:#1c1813;color:#ffd9c7;font-size:13px;word-break:break-all;margin-top:6px}
 /* oficina */
 .ofw{overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.ofw::-webkit-scrollbar{display:none}
 .of{display:block;min-width:760px;width:100%;height:auto}
@@ -275,7 +287,7 @@ const FXR=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let tT;function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("on"),2400)}
 
 /* ---------- datos (trabajos de Huertas Films: solo lectura) ---------- */
-const S={jobs:[],ex:{},os:{},ideas:[],refs:[],snaps:[],snapReady:0,be:null,ready:0,yt:{},ytErr:"",ytBusy:0};
+const S={jobs:[],ex:{},os:{},ideas:[],refs:[],props:[],snaps:[],snapReady:0,be:null,ready:0,yt:{},ytErr:"",ytBusy:0};
 const act=()=>S.jobs.filter(p=>p&&!p.del);
 const isF=p=>p.kind==="foto";
 const got=p=>{const pr=+p.price||0;return p.paid?pr:Math.min(pr,Math.max(0,+p.pago||0))};
@@ -372,20 +384,23 @@ const IC={
  x:'<path d="M6 6l12 12M18 6 6 18"/>',
  back:'<path d="M15 5l-7 7 7 7"/>',
  grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
- chev:'<path d="M9 5l7 7-7 7"/>'
+ chev:'<path d="M9 5l7 7-7 7"/>',
+ spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'
 };
 const I=(n,s=20)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
 /* ---------- navegación ---------- */
 const TABS=[["inicio","Inicio","home"],["ideas","Ideas","idea"],["proyectos","Proyectos","grid"],["oficina","Oficina","office"],["numeros","Números","chart"],["cerebro","Cerebro","brain"]];
-function route(){const h=(location.hash||"#inicio").slice(1).split("/");return{v:TABS.some(t=>t[0]===h[0])?h[0]:"inicio",a:h[1]||""}}
-function tabs(){const r=route();$("#tabs").innerHTML=TABS.map(t=>`<a href="#${t[0]}" class="${r.v===t[0]?"on":""}" aria-current="${r.v===t[0]?"page":"false"}">${I(t[2])}<span>${t[1]}</span></a>`).join("")}
+const XV=["productora"];
+function route(){const h=(location.hash||"#inicio").slice(1).split("/");return{v:TABS.some(t=>t[0]===h[0])||XV.includes(h[0])?h[0]:"inicio",a:h[1]||""}}
+function tabs(){const r=route();if(r.v==="productora")r.v="oficina";$("#tabs").innerHTML=TABS.map(t=>`<a href="#${t[0]}" class="${r.v===t[0]?"on":""}" aria-current="${r.v===t[0]?"page":"false"}">${I(t[2])}<span>${t[1]}</span></a>`).join("")}
 let lastKey="";
 function render(fresh){
  if(!S.ready)return;
  const r=route(),key=r.v+"/"+r.a;fresh=fresh||key!==lastKey;lastKey=key;
  const y=scrollY;
- $("#app").innerHTML=({inicio:vInicio,ideas:vIdeas,proyectos:vProyectos,oficina:vOficina,numeros:vNumeros,cerebro:vCerebro})[r.v](r.a);
+ $("#app").innerHTML=({inicio:vInicio,ideas:vIdeas,proyectos:vProyectos,productora:vProductora,oficina:vOficina,numeros:vNumeros,cerebro:vCerebro})[r.v](r.a);
  tabs();
  if(fresh){scrollTo(0,0);if(!FXR)document.querySelectorAll("#app>*,#app .stag>*").forEach((e,i)=>{e.classList.add("rv");e.style.animationDelay=Math.min(i,10)*45+"ms"})}else scrollTo(0,y);
  after(r.v);
@@ -395,7 +410,7 @@ const HS=[location.hash||"#inicio"];
 addEventListener("hashchange",()=>{const h=location.hash||"#inicio";if(HS.length>1&&HS[HS.length-2]===h)HS.pop();else if(HS[HS.length-1]!==h)HS.push(h);render(1)});
 function hLabel(h){const[v,a]=h.slice(1).split("/");if(v==="numeros")return a==="stats"?"Estadísticas":a==="clientes"?"Mis clientes":"Mis finanzas";
  if(v==="proyectos"){if(!a)return"Proyectos";const d=decodeURIComponent(a);if(d[0]==="@")return d.slice(1);const p=S.jobs.find(x=>x.id===d);return p?p.title:"Proyecto"}
- if(v==="ideas")return"Ideas";const t=TABS.find(x=>x[0]===v);return t?t[1]:"Inicio"}
+ if(v==="ideas")return"Ideas";if(v==="productora")return a?"Propuesta":"Productora";const t=TABS.find(x=>x[0]===v);return t?t[1]:"Inicio"}
 function backLink(def){const prev=HS.length>1?HS[HS.length-2]:def;return`<a class="back" href="${esc(prev)}"${HS.length>1?" data-back":""}>${I("back",18)}${esc(hLabel(prev))}</a>`}
 const pLink=n=>n?`<a class="pl-n" href="#proyectos/${encodeURIComponent("@"+n)}">${esc(n)}</a>`:"";
 
@@ -519,6 +534,7 @@ function ideaModal(x){
   ${x.ref?`<a class="chip" href="${esc(x.ref)}" target="_blank" rel="noopener noreferrer">${I("ext",14)}Abrir referencia</a>`:""}
   <div class="fl"><div class="row">Tablero<span class="mu" id="b-cnt" style="font-weight:400"></span></div><div id="brd" data-idea="${esc(x.id)}"></div><label class="badd" id="b-add">${I("plus",18)}<span> Añadir imágenes</span><input type="file" id="b-file" accept="image/*" multiple hidden></label><span class="mu" style="font-weight:400;font-size:12px">Capturas, fotos o referencias. En el ordenador también puedes pegarlas (Ctrl/Cmd + V).</span></div>
   ${x.jobId?(j=>`<a class="btn" href="${HF}#f-${encodeURIComponent(x.jobId)}" target="_blank" rel="noopener">${I("ext",16)}${j?"Ver «"+esc(j.title)+"» en Huertas Films":"Ver el trabajo en Huertas Films"}</a>`)(S.jobs.find(p=>p.id===x.jobId)):`<button type="button" class="btn acc" id="id-job">${I("film",16)}Pasar a trabajo</button>`}
+  <a class="btn" href="#productora" data-prodidea="${esc(x.id)}">${I("spark",16)}Pedir propuesta a la productora${(n=>n?" · "+n+" guardada"+(n>1?"s":""):"")(S.props.filter(p=>p.idea===x.id).length)}</a>
   <div class="row" style="margin-top:6px">${x.at?`<button type="button" class="btn" id="id-del" style="color:#c62828">Borrar</button>`:""}<span class="sp"></span><button class="btn pri" type="submit">Guardar</button></div>
  </form>`;
  o.classList.add("open");
@@ -569,7 +585,7 @@ function desks(){
   {k:"fin",n:"Finanzas",r:"Contabilidad",s:owed.length?(owed[0].p.client||owed[0].p.payer||names(owed[0].p)[0]||owed[0].p.title)+" te debe "+eur(owed[0].o):Math.round(inc/gm*100)+"% del objetivo de "+MES[M],h:owed.length?"#proyectos/"+encodeURIComponent(owed[0].p.id):"#numeros",c:"#1f9d6b",i:"euro",wait:owed.length>0,urg:owed.some(x=>x.p.due&&x.p.due<t)},
   {k:"stats",n:"Estadísticas",r:"Analista",s:G&&G.best?"«"+G.best.p.title+"» +"+kfmt(G.best.d):yt?kfmt(yt)+" visualizaciones":"Revisando YouTube",h:"#numeros/stats",c:"#3d6bff",i:"chart"},
   {k:"brain",n:"Cerebro",r:"Memoria del estudio",s:brainLeft?"Me faltan "+brainLeft+" respuesta"+(brainLeft>1?"s":""):"Te conozco al 100%",h:"#cerebro",c:"#8a5cf6",i:"brain",wait:bp<50},
-  {k:"prod",n:"Productora",r:"Agenda de rodajes · IA en la fase 2",s:nxt?(isF(nxt)?"Sesión ":"Rodaje ")+when+": "+nxt.title:"Sin rodajes a la vista",h:nxt?"#proyectos/"+encodeURIComponent(nxt.id):"#ideas",c:"#f59e0b",i:"film",wait:dd<=2,urg:dd<=1},
+  {k:"prod",n:"Productora",r:"Guion, gancho y enfoque",s:!aiOn()?"Conéctame para empezar":dd<=2?(isF(nxt)?"Sesión ":"Rodaje ")+when+": "+nxt.title:S.props.length?S.props.length+" propuesta"+(S.props.length>1?"s":"")+" · pídeme otra":"Pídeme tu primer guion",h:"#productora",c:"#f59e0b",i:"film",wait:!aiOn()||dd<=2,urg:dd<=1},
   {k:"mont",n:"Montador",r:"Plan de montaje",s:"Llega en la fase 3",c:"#e2457f",i:"cut",soon:1}];
 }
 function vOficina(){
@@ -644,6 +660,80 @@ function vProyecto(id){
    <div class="card"><dl class="facts">${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl></div>
    ${xs.length?`<div class="card"><div class="k" style="margin-bottom:6px">Gastos</div>${xs.map(x=>`<div class="ev"><div style="flex:1">${esc(x.concept||"Gasto")}<div class="mu sm">${fmt(x.date)}</div></div><b>${eur(+x.amount||0)}</b></div>`).join("")}</div>`:""}
    ${idea?`<a class="card" href="#ideas/${esc(idea.id)}" style="display:block"><div class="k">Nació de una idea</div><div style="font:italic 500 19px/1.2 var(--serif);margin:6px 0">${esc(idea.title)}</div>${rf.length?`<div class="thumbs">${rf.slice(0,5).map(r=>`<i style="background-image:url('${esc(r.t)}')"></i>`).join("")}</div>`:""}</a>`:""}
+  </div>
+ </div>`;
+}
+/* ---------- PRODUCTORA (IA a través del Worker de Cloudflare) ---------- */
+const aiOn=()=>!!(S.os.ai&&S.os.ai.url&&S.os.ai.token);
+let prodIdea="",prodBusy=0,prodErr="";
+function brainText(){const b=S.os.brain||{},o=[];if(S.os.name)o.push("Me llamo "+S.os.name+".");
+ BRAIN.forEach(s=>{const qs=s[3].filter(q=>String(b[q[0]]||"").trim());if(qs.length){o.push("## "+s[1]);qs.forEach(q=>o.push("- "+q[1]+": "+String(b[q[0]]).trim()))}});return o.join("\n")}
+function propText(d){if(!d)return"";const L=[];const t=(k,v)=>{if(v&&String(v).trim())L.push(k+": "+v)};
+ t("Título",d.titulo);t("Resumen",d.resumen);t("Gancho",d.gancho);t("Concepto",d.concepto);t("Tono",d.tono);t("Estilo visual",d.estilo_visual);t("Duración",d.duracion);
+ (d.escenas||[]).forEach((e,i)=>{L.push("Escena "+(i+1)+" · "+e.titulo+": "+e.descripcion);(e.planos||[]).forEach(p=>L.push("   - "+p))});
+ if((d.localizaciones||[]).length)L.push("Localizaciones: "+d.localizaciones.map(x=>x.lugar+" ("+x.motivo+")").join("; "));
+ t("Vestuario y arte",d.vestuario_arte);if((d.material||[]).length)L.push("Material: "+d.material.join(", "));
+ if((d.plan_de_rodaje||[]).length)L.push("Plan de rodaje:\n"+d.plan_de_rodaje.map(x=>"   - "+x).join("\n"));
+ if((d.dudas||[]).length)L.push("Dudas:\n"+d.dudas.map(x=>"   - "+x).join("\n"));return L.join("\n")}
+async function aiCall(body){const a=S.os.ai;const r=await fetch(a.url,{method:"POST",headers:{"Content-Type":"application/json","X-HOS-Token":a.token},body:JSON.stringify(body)});let d={};try{d=await r.json()}catch(e){}if(!r.ok||!d.ok)throw new Error(d.error||"El Worker respondió con un error ("+r.status+").");return d}
+async function prodRun(input,prevId){
+ if(prodBusy)return;prodBusy=1;prodErr="";render(0);
+ const prev=prevId&&S.props.find(p=>p.id===prevId);
+ try{
+  const d=await aiCall({cerebro:brainText(),peticion:input.text,anterior:prev?propText(prev.data):""});
+  const id="pr"+uid(),o={idea:input.idea||"",titulo:d.propuesta.titulo||input.title||"Propuesta",at:Date.now(),input,data:d.propuesta,v:prev?(prev.v||1)+1:1};
+  S.props.push(Object.assign({id},o));if(S.be)S.be.props.doc(id).set(JSON.parse(JSON.stringify(o))).catch(()=>toast("No se pudo guardar la propuesta"));
+  prodBusy=0;location.hash="#productora/"+id;toast("Propuesta lista");
+ }catch(e){prodBusy=0;prodErr=e.message||"No se pudo conectar con la productora.";render(0)}
+}
+function prodInput(){const sel=$("#pp-idea"),ex=($("#pp-extra")||{}).value||"";const id=sel?sel.value:"";
+ if(id){const x=S.ideas.find(i=>i.id===id);if(!x)return null;const L=["Tipo: "+(x.type||"Videoclip"),"Idea: "+x.title];if(x.notes)L.push("Notas: "+x.notes);if(x.ref)L.push("Referencia: "+x.ref);if(x.due)L.push("Fecha objetivo: "+x.due);if(ex.trim())L.push("Lo que quiero en concreto: "+ex.trim());return{idea:id,title:x.title,text:L.join("\n"),extra:ex}}
+ const art=($("#pp-art")||{}).value||"",kind=($("#pp-kind")||{}).value||"Videoclip",con=($("#pp-con")||{}).value||"";if(!con.trim()&&!art.trim())return null;
+ const L=["Tipo: "+kind];if(art.trim())L.push("Artista o cliente: "+art.trim());if(con.trim())L.push("Idea: "+con.trim());if(ex.trim())L.push("Lo que quiero en concreto: "+ex.trim());return{idea:"",title:con.trim().split("\n")[0].slice(0,80)||art.trim(),text:L.join("\n"),extra:ex}}
+function vProductora(a){
+ if(a)return vPropuesta(a);
+ const act2=S.ideas.filter(i=>i.status!=="hecha"),bp=brainPct(),L=S.props.slice().sort((x,y)=>y.at-x.at);
+ const setup=`<div class="card" id="pp-setup"><div class="k">Conexión</div>${aiOn()?`<p class="mu sm" style="margin:6px 0 10px">Conectada a ${esc(S.os.ai.url.replace(/^https?:\/\//,"").slice(0,48))}.</p><div class="row" style="flex-wrap:wrap"><button class="btn s" data-aitest>Probar conexión</button><button class="btn s" data-aiedit>Cambiar</button></div>`:aiForm()}</div>`;
+ return`<header class="hd"><div class="k">Tu equipo · IA</div><h1>La <em class="s">productora</em></h1><p>Le das una idea y te devuelve gancho, concepto, guion por escenas, planos, localizaciones y material, con tu estilo.</p></header>
+ ${!aiOn()?setup:`
+ <div class="card"><form id="pp-f" class="grid" style="gap:12px">
+  <label class="fl">Idea<select id="pp-idea"><option value="">Escribirla aquí</option>${act2.map(i=>`<option value="${esc(i.id)}"${i.id===prodIdea?" selected":""}>${esc(i.title)}</option>`).join("")}</select></label>
+  <div id="pp-free" class="grid" style="gap:12px${prodIdea?";display:none":""}"><div class="grid" style="grid-template-columns:1fr 1.4fr;gap:10px"><label class="fl">Tipo<select id="pp-kind"><option>Videoclip</option><option>Sesión de fotos</option><option>Reel</option><option>Otro</option></select></label><label class="fl">Artista o cliente<input id="pp-art" list="pp-names" autocomplete="off"></label></div>
+   <datalist id="pp-names">${[...new Set(act().flatMap(names))].sort().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+   <label class="fl">La idea<textarea id="pp-con" rows="3" placeholder="Una canción sobre volver al barrio, una sesión en la playa al amanecer…"></textarea></label></div>
+  <label class="fl">¿Algo concreto? (opcional)<textarea id="pp-extra" rows="2" placeholder="Presupuesto muy bajo, un solo día de rodaje, plano secuencia, blanco y negro…"></textarea></label>
+  ${prodErr?`<p style="color:#c62828;margin:0;font-size:14px">${esc(prodErr)}</p>`:""}
+  <div class="row"><span class="mu sm" style="flex:1">${bp<30?`Tu <a href="#cerebro" style="color:var(--acc);font-weight:600">cerebro</a> está al ${bp}%: cuanto más lo completes, más sonará a ti.`:`Usará tu cerebro (${bp}% completo).`}</span><button class="btn acc" type="submit"${prodBusy?" disabled":""}>${I("spark",16)}${prodBusy?"Pensando…":"Pedir propuesta"}</button></div>
+ </form>${prodBusy?thinking():""}</div>
+ <div class="sec"><h2>Propuestas</h2><span class="mu sm">${L.length}</span></div>
+ ${L.length?`<div class="card" style="padding:6px 16px">${L.map(p=>{const i=p.idea&&S.ideas.find(x=>x.id===p.idea);return`<a class="li" href="#productora/${esc(p.id)}"><span class="th" style="width:44px;height:44px;background:${grad(p.titulo)}"></span><div style="flex:1;min-width:0"><div class="t">${esc(p.titulo)}${p.v>1?` <span class="chip">v${p.v}</span>`:""}</div><div class="m">${esc(i?"De la idea «"+i.title+"»":(p.input&&p.input.title)||"")} · ${fmt(dstr(new Date(p.at)))}</div></div><span class="mu">${I("chev",16)}</span></a>`}).join("")}</div>`:`<div class="card empty">Aún no le has pedido nada. Elige una idea arriba.</div>`}
+ <div style="margin-top:14px">${setup}</div>`}`;
+}
+function thinking(){return`<div class="think" aria-live="polite"><span class="orb"></span><b id="pp-msg">Leyendo tu cerebro…</b><span class="mu sm">Suele tardar entre 30 segundos y un par de minutos.</span></div>`}
+function aiForm(){if(!S.aiDraft)try{S.aiDraft=localStorage.getItem("hos-aitk")||""}catch(e){}const a=S.os.ai||{},tk=a.token||S.aiDraft||"";return`<p class="mu sm" style="margin:6px 0 12px">Para que funcione hace falta tu clave de la API de Claude guardada en un Worker de Cloudflare. Sigue la guía (unos 15 minutos):</p>
+ <ol class="steps"><li>Crea la clave en <b>platform.claude.com</b> → API Keys, y pon un límite de gasto en Billing.</li><li>En <b>cloudflare.com</b> → Workers → Create → «Hello World», borra lo que trae, pega <a href="https://github.com/niteedo/huertas-os/blob/main/productora/worker.js" target="_blank" rel="noopener" style="color:var(--acc);font-weight:600">el código de la productora</a> y pulsa Deploy.</li><li>En el Worker → Settings → Variables and Secrets, añade dos <b>Secret</b>: <code>ANTHROPIC_API_KEY</code> con tu clave, y <code>HOS_TOKEN</code> con este código:${tk?`<code class="tk" id="ai-tk">${esc(tk)}</code><button type="button" class="btn s" data-aicopy style="margin-top:6px">${I("copy",14)}Copiar código</button>`:`<br><button type="button" class="btn s" data-aigen style="margin-top:6px">Generar código</button>`}</li><li>Copia la dirección del Worker (acaba en <code>.workers.dev</code>) y pégala aquí:</li></ol>
+ <label class="fl" style="margin-top:10px">Dirección del Worker<input id="ai-url" type="url" placeholder="https://productora.tu-usuario.workers.dev" value="${esc(a.url||"")}"></label>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap"><a class="btn s" href="https://github.com/niteedo/huertas-os/blob/main/productora/GUIA.md" target="_blank" rel="noopener">${I("ext",14)}Guía con todos los pasos</a><span class="sp"></span><button class="btn pri" data-aisave${tk?"":" disabled"}>Conectar</button></div><p class="mu sm" id="ai-msg" style="margin:8px 0 0"></p>`}
+function vPropuesta(id){
+ const p=S.props.find(x=>x.id===id);if(!p)return`${backLink("#productora")}<div class="card empty">No encuentro esta propuesta.</div>`;
+ const d=p.data||{},i=p.idea&&S.ideas.find(x=>x.id===p.idea),li=a=>(a||[]).length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"",tx=(k,v)=>v?`<h3>${k}</h3><p>${esc(v)}</p>`:"";
+ return`${backLink("#productora")}
+ <header style="margin:4px 0 14px"><div class="k">Propuesta${p.v>1?" · versión "+p.v:""} · ${fmt(dstr(new Date(p.at)))}</div><h1 style="font-size:30px;font-weight:800;margin-top:4px">${esc(d.titulo||p.titulo)}</h1>${d.resumen?`<p class="mu" style="margin:6px 0 0">${esc(d.resumen)}</p>`:""}${i?`<a class="chip l" href="#ideas/${esc(i.id)}" style="margin-top:10px">${I("idea",14)}Idea: ${esc(i.title)}</a>`:""}</header>
+ <div class="chips" style="flex-wrap:wrap;margin-bottom:6px"><button class="chip" data-pagain="${esc(p.id)}"${prodBusy?" disabled":""}>${I("spark",14)}Otra versión</button><button class="chip" data-pcopy="${esc(p.id)}">${I("copy",14)}Copiar texto</button>${i&&!i.jobId?`<a class="chip" href="#ideas/${esc(i.id)}">${I("film",14)}Pasar la idea a trabajo</a>`:""}<button class="chip" data-pdel="${esc(p.id)}" style="color:#c62828">Borrar</button></div>
+ ${prodBusy?`<div class="card">${thinking()}</div>`:prodErr?`<div class="card" style="color:#c62828">${esc(prodErr)}</div>`:""}
+ <div class="grid g2 pp" style="margin-top:8px">
+  <div>
+   ${d.gancho?`<h3>Gancho</h3><div class="hook">${esc(d.gancho)}</div>`:""}
+   ${tx("Concepto",d.concepto)}
+   ${(d.escenas||[]).length?`<h3>${p.input&&/foto/i.test(p.input.text)?"Looks y sets":"Escenas"}</h3><div class="scn">${d.escenas.map((e,k)=>`<div><b>${k+1}. ${esc(e.titulo)}</b><p>${esc(e.descripcion)}</p>${li(e.planos)}</div>`).join("")}</div>`:""}
+   ${(d.plan_de_rodaje||[]).length?`<h3>Plan de rodaje</h3>${li(d.plan_de_rodaje)}`:""}
+  </div>
+  <div>
+   <div class="card">${tx("Tono",d.tono)}${tx("Estilo visual",d.estilo_visual)}${tx("Duración",d.duracion)}</div>
+   ${(d.localizaciones||[]).length?`<h3>Localizaciones</h3><div class="card" style="padding:6px 16px">${d.localizaciones.map(x=>`<div class="ev"><div><b>${esc(x.lugar)}</b><div class="mu sm">${esc(x.motivo)}</div></div></div>`).join("")}</div>`:""}
+   ${tx("Vestuario y arte",d.vestuario_arte)}
+   ${(d.material||[]).length?`<h3>Material</h3>${li(d.material)}`:""}
+   ${(d.dudas||[]).length?`<h3>Por confirmar</h3>${li(d.dudas)}`:""}
   </div>
  </div>`;
 }
@@ -797,6 +887,17 @@ document.addEventListener("click",e=>{
  if(b=t.closest("[data-pjk]")){pjK=b.dataset.pjk;render(0);return}
  if(b=t.closest("[data-pjy]")){pjY=b.dataset.pjy;render(0);return}
  if(t.closest("[data-revok]")){osSave({revDone:wkKey()});render(0);toast("Hasta el lunes que viene");return}
+ if(b=t.closest("[data-prodidea]")){prodIdea=b.dataset.prodidea;$("#mod").classList.remove("open");return}
+ if(t.closest("[data-aigen]")){const a=new Uint8Array(24);crypto.getRandomValues(a);S.aiDraft=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");try{localStorage.setItem("hos-aitk",S.aiDraft)}catch(e){}render(0);return}
+ if(t.closest("[data-aicopy]")){const tk=$("#ai-tk").textContent;(navigator.clipboard?navigator.clipboard.writeText(tk):Promise.reject()).then(()=>toast("Código copiado"),()=>{const r=document.createRange();r.selectNode($("#ai-tk"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Selecciónalo y cópialo")});return}
+ if(b=t.closest("[data-aisave]")){const u=($("#ai-url").value||"").trim(),tk=(S.os.ai&&S.os.ai.token)||S.aiDraft,m=$("#ai-msg");if(!/^https:\/\/[^\s/]+\.[^\s]+/.test(u)){m.textContent="Pega la dirección completa del Worker (empieza por https://).";return}
+  b.disabled=true;b.textContent="Probando…";const old=S.os.ai;S.os.ai={url:u.replace(/\/+$/,""),token:tk};
+  aiCall({ping:1}).then(()=>{osSave({ai:S.os.ai});delete S.aiDraft;try{localStorage.removeItem("hos-aitk")}catch(e){}toast("Productora conectada");render(0)},e=>{S.os.ai=old;b.disabled=false;b.textContent="Conectar";m.textContent=e.message==="Failed to fetch"?"No responde esa dirección. Revisa que el Worker esté desplegado y la dirección sea correcta.":e.message});return}
+ if(t.closest("[data-aitest]")){aiCall({ping:1}).then(()=>toast("Conexión correcta ✓"),e=>toast(e.message==="Failed to fetch"?"El Worker no responde":e.message));return}
+ if(t.closest("[data-aiedit]")){$("#pp-setup").innerHTML='<div class="k">Conexión</div>'+aiForm();return}
+ if(b=t.closest("[data-pagain]")){const p=S.props.find(x=>x.id===b.dataset.pagain);if(p)prodRun(p.input,p.id);return}
+ if(b=t.closest("[data-pcopy]")){const p=S.props.find(x=>x.id===b.dataset.pcopy);if(p&&navigator.clipboard)navigator.clipboard.writeText(propText(p.data)).then(()=>toast("Propuesta copiada"),()=>toast("No se pudo copiar"));return}
+ if(b=t.closest("[data-pdel]")){if(!b.dataset.s){b.dataset.s=1;b.textContent="¿Seguro? Pulsa otra vez";return}const id=b.dataset.pdel;S.props=S.props.filter(x=>x.id!==id);if(S.be)S.be.props.doc(id).delete().catch(()=>{});toast("Propuesta borrada");location.hash="#productora";return}
  if(b=t.closest("[data-finy]")){finY=+b.dataset.finy;render(0);return}
  if(t.closest("[data-goal]")){const v=prompt("¿Cuánto quieres ingresar al mes? (€)",goalMonth());if(v&&+v>0){osSave({goalMonth:Math.round(+v)});render(0)}return}
  if(b=t.closest("[data-ig]")){const id=b.dataset.ig,ig=Object.assign({},S.os.ig||{}),v=prompt("Reproducciones en Instagram de este vídeo",ig[id]||"");if(v===null)return;const n=Math.round(+String(v).replace(/\D/g,""));if(n>0)ig[id]=n;else delete ig[id];osSave({ig});render(0);return}
@@ -817,7 +918,10 @@ document.addEventListener("input",e=>{const t=e.target;
  if(t.dataset.bk){const brain=Object.assign({},S.os.brain||{},{[t.dataset.bk]:t.value});S.os.brain=brain;clearTimeout(bT);bT=setTimeout(()=>osSave({brain}),600)}
  if(t.id==="b-name"){S.os.name=t.value;clearTimeout(bT);bT=setTimeout(()=>osSave({name:t.value.trim()}),600)}
 });
+document.addEventListener("submit",e=>{if(e.target.id!=="pp-f")return;e.preventDefault();const inp=prodInput();if(!inp){toast("Elige una idea o escribe una");return}prodIdea=inp.idea;prodRun(inp)});
+setInterval(()=>{const m=$("#pp-msg");if(!m)return;const L=["Leyendo tu cerebro…","Buscando el gancho…","Pensando el concepto…","Escribiendo las escenas…","Eligiendo planos…","Buscando localizaciones…","Preparando el material…","Repasando el plan de rodaje…"];m.textContent=L[(L.indexOf(m.textContent)+1)%L.length]},3200);
 document.addEventListener("change",e=>{const t=e.target;
+ if(t.id==="pp-idea"){prodIdea=t.value;const f=$("#pp-free");if(f)f.style.display=t.value?"none":""}
  if(t.dataset.og){const v=Math.round(+t.value);if(v>0)osSave({[t.dataset.og]:v})}
  if(t.dataset.bk||t.id==="b-name"){clearTimeout(bT);osSave({});setTimeout(()=>render(0),50)}
 });
@@ -831,6 +935,7 @@ document.addEventListener("change",e=>{const t=e.target;
   be.jobs.onSnapshot(s=>{S.jobs=s.docs.map(d=>d.data());go("jobs")},()=>toast("No se pudieron leer los trabajos"));
   be.hf.onSnapshot(s=>{const d=s.exists?s.data()||{}:{};S.ex=d.extra&&typeof d.extra==="object"?d.extra:{};go("hf")},()=>go("hf"));
   be.os.onSnapshot(s=>{S.os=s.exists?s.data()||{}:{};go("os")},()=>go("os"));
+  be.props.onSnapshot(s=>{S.props=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x&&x.data);if(S.ready&&/^#productora|^#ideas|^#oficina/.test(location.hash))soft()},()=>{});
   be.ideas.onSnapshot(s=>{S.ideas=s.docs.map(d=>Object.assign({id:d.id},d.data()));go("ideas")},()=>go("ideas"));
   be.ytsnap.onSnapshot(s=>{S.snaps=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>x&&x.v&&x.at);const f=!S.snapReady;S.snapReady=1;if(f)ytSnap();if(S.ready)soft()},()=>{S.snapReady=1});
   be.refs.onSnapshot(s=>{S.refs=s.docs.map(d=>Object.assign({id:d.id},d.data()));const bd=$("#brd");if(bd)boardPaint(bd.dataset.idea);if(pv)pvShow();if(S.ready&&route().v==="ideas")soft()},()=>{});
