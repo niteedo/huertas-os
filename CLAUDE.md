@@ -1,0 +1,11 @@
+# Huertas OS
+
+App nueva y aparte de Huertas Films (repo niteedo/huertas-films-app). Habla siempre en español con el usuario.
+
+- Página única: `index.html` (CSS y JS dentro), `fb.js` (login y Firebase), `config.js` (configuración pública de Firebase y clave de YouTube restringida), `sw.js`, `manifest.webmanifest`, `icons/`.
+- Usa el MISMO proyecto de Firebase y la misma cuenta que Huertas Films.
+- REGLA DE ORO: los datos de Huertas Films (`data/users/{uid}/hf` y `data/users/{uid}/hf/jobs`) solo se LEEN, nunca se escriben ni se borran. Lo propio de Huertas OS va en `data/users/{uid}/os` (documento) y `data/users/{uid}/os/ideas` (colección).
+- NUNCA subas datos reales del usuario (clientes, importes, copias de seguridad, correos) al repositorio.
+- Commits con autor niteedo, sin línea `Co-Authored-By`.
+- Al publicar cambios, sube `VERSION` en `sw.js` (hos-1, hos-2…).
+- Fases: 1) intro, panel, ideas, oficina, números (finanzas + estadísticas YouTube), cerebro. 2) productora con IA (API de Claude, necesita un servidor intermedio para la clave). 3) montador como planificador e Instagram.
